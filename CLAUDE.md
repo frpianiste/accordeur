@@ -1,14 +1,14 @@
-# Accordeur — app musique (métronome, accordeur guitare, tonalité)
+# Accordeur — app musique (métronome, accordeur guitare, voix, percussions)
 
 ## Projet
 Petite app web en français, pensée pour l'iPhone (Safari) et l'ordinateur.
-Fonctions, dans cet ordre : métronome → accordeur guitare (micro) → détection de note et de tonalité.
+Fonctions : métronome, accordeur guitare, Voix (note en direct + tonalité), Percussions (caisse claire, 3 toms, 2 peaux chacun).
 Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 
 ## Stack choisie (validée)
 - HTML, CSS, JavaScript simples + Vite (pas de framework)
 - Web Audio (micro et métronome, intégré au navigateur)
-- Pitchy (détection de hauteur de note) — à ajouter à l'étape accordeur
+- Pitchy (détection de hauteur de note)
 - Hébergement : GitHub Pages (dépôt public, déploiement automatique à chaque push sur `main`)
 
 ## Règles
@@ -26,8 +26,13 @@ Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 2. Métronome (mesures 2/4, 3/4, 4/4, 6/8)
 3. Accordeur guitare (note + trop haut / trop bas)
 4. Détection de tonalité (estimation sur ~10 secondes)
-Plus tard : version installable / hors connexion, connexion, autres instruments.
+5. Onglet Voix (cadran −12/+12 + tonalité) — fait
+6. Onglet Percussions (4 fûts, 2 peaux, seuils adaptatifs) — fait
+7. Version installable + hors ligne (manifest, service worker, icônes) — fait
+Plus tard : enregistrement voix/notes, autres instruments (basse, ukulélé, violon), comptes, IA.
 
 ## Notes techniques
 - iPhone : le micro et le son ne démarrent qu'après un appui sur un bouton, et le site doit être en https.
 - Métronome : utiliser l'horloge de Web Audio pour le rythme, jamais un simple `setInterval` seul.
+- Percussions : détection par coups (volume), avec calibrage du bruit ambiant au démarrage (0,5 s, ne pas taper). Seuils jamais fixes.
+- Hors ligne : `public/sw.js`. Après un changement important, augmenter `VERSION` dans ce fichier pour forcer la mise à jour chez les utilisateurs.

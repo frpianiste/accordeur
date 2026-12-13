@@ -402,3 +402,10 @@ pEcouter.onclick = async () => {
     pErreur.hidden = false;
   }
 };
+
+// Mode hors-ligne : enregistre le service worker (seulement en https ou en local)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
