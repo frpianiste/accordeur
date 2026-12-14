@@ -178,10 +178,10 @@ noscript p { text-align: center; font-weight: 700; }
 
 /* ---------- PC : menu à gauche, deux colonnes ---------- */
 @media (min-width: 60rem) {
-  .app { max-width: none; padding: 0; grid-template-columns: 19rem minmax(0, 1fr); align-items: start; }
+  .app { max-width: none; padding: 0 0 0 19rem; display: block; }
   .lateral {
-    display: flex; flex-direction: column; gap: 2rem; grid-column: 1; grid-row: 1;
-    position: sticky; top: 0; height: 100dvh; padding: 1.75rem 1rem 1.25rem;
+    display: flex; flex-direction: column; gap: 2rem;
+    position: fixed; top: 0; bottom: 0; left: 0; width: 19rem; overflow-y: auto; padding: 1.75rem 1rem 1.25rem;
     background: var(--encre); color: var(--blanc);
   }
   .lateral :focus-visible { outline-color: var(--blanc); }
@@ -200,14 +200,14 @@ noscript p { text-align: center; font-weight: 700; }
   .outils button[aria-selected='true'] { color: var(--encre); }
   .pied { margin-top: auto; padding: 0; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
   .pied button { color: rgba(255, 255, 255, 0.8); padding: 0 0.5rem; }
-  main { grid-column: 2; grid-row: 1; min-height: 100dvh; padding: 3rem clamp(2rem, 5vw, 4.5rem) 4rem; }
+  main { min-height: 100dvh; padding: 3rem clamp(2rem, 5vw, 4.5rem) 4rem; }
   .tete { padding: 0 0 2rem; }
   .tete h2 { font-size: clamp(4rem, 7vw, 6rem); }
   .tete p { font-size: 1.2rem; }
   .volet { grid-template-columns: minmax(0, 1fr) 21rem; gap: 3rem; align-items: start; }
   .instrument { max-width: 36rem; }
   .mode-emploi { position: sticky; top: 2rem; padding: 0.5rem 1.5rem; }
-  #vue-voix .segments { max-width: 36rem; margin-bottom: 2rem; }
+  #vue-voix .segments { max-width: min(36rem, calc(100% - 24rem)); margin-bottom: 2rem; }
   .tempo output { font-size: 8.5rem; }
   .note { font-size: 9rem; }
   .segments button { font-size: 0.95rem; }
