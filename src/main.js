@@ -4,6 +4,8 @@ import { Accordeur, CORDES } from './accordeur.js';
 import { Tonalite, NOTES } from './tonalite.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
+import { Enregistreur } from './enregistreur.js';
+import { tonaliteDepuisSignal, estimerBPM, encoderWav } from './analyse.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,7 +20,7 @@ function afficher(nom) {
   dernierOnglet = nom;
   if (nom !== 'metro') arreterMetronome();
   if (nom !== 'accord') arreterAccordeur();
-  if (nom !== 'voix') { arreterTonalite(); arreterCercle(); }
+  if (nom !== 'voix') { arreterTonalite(); arreterCercle(); arreterEnreg(); }
   if (nom !== 'percu') arreterPercussion();
 }
 $('onglet-metro').onclick = () => afficher('metro');
@@ -29,7 +31,7 @@ $('onglet-percu').onclick = () => afficher('percu');
 /* ---------- Pages d'information (confidentialité, contact, à propos) ---------- */
 function afficherInfo(nom) {
   for (const v of ['metro', 'accord', 'voix', 'percu']) $('vue-' + v).hidden = true;
-  arreterMetronome(); arreterAccordeur(); arreterTonalite(); arreterCercle(); arreterPercussion();
+  arreterMetronome(); arreterAccordeur(); arreterTonalite(); arreterCercle(); arreterEnreg(); arreterPercussion();
   $('vue-infos').hidden = false;
   for (const a of document.querySelectorAll('#vue-infos article')) a.hidden = a.id !== 'info-' + nom;
   window.scrollTo(0, 0);
@@ -55,17 +57,20 @@ for (const liste of document.querySelectorAll('[role="tablist"]')) {
   });
 }
 
-/* ---------- Voix : choix entre « Note en direct » (cercle) et « Tonalité du morceau » ---------- */
+/* ---------- Voix : « Note en direct », « Tonalité 10 s » ou « Enregistrer » ---------- */
 function afficherModeVoix(mode) {
-  const cercleActif = mode === 'cercle';
-  $('vue-cercle-int').hidden = !cercleActif;
-  $('vue-tonal-int').hidden = cercleActif;
-  $('mode-cercle').setAttribute('aria-selected', cercleActif);
-  $('mode-tonal').setAttribute('aria-selected', !cercleActif);
-  if (cercleActif) arreterTonalite(); else arreterCercle();
+  const vues = { cercle: 'vue-cercle-int', tonal: 'vue-tonal-int', enreg: 'vue-enreg-int' };
+  for (const [m, id] of Object.entries(vues)) {
+    $(id).hidden = m !== mode;
+    $('mode-' + m).setAttribute('aria-selected', m === mode);
+  }
+  if (mode !== 'cercle') arreterCercle();
+  if (mode !== 'tonal') arreterTonalite();
+  if (mode !== 'enreg') arreterEnreg();
 }
 $('mode-cercle').onclick = () => afficherModeVoix('cercle');
 $('mode-tonal').onclick = () => afficherModeVoix('tonal');
+$('mode-enreg').onclick = () => afficherModeVoix('enreg');
 
 /* ---------- Métronome ---------- */
 const affichage = $('bpm'), curseur = $('curseur'), mesure = $('mesure');
@@ -317,6 +322,100 @@ cEcouter.onclick = async () => {
     cErreur.hidden = false;
   }
 };
+
+/* ---------- Enregistrer (1 min max) : tonalité + BPM, l'audio n'est gardé que sur demande ---------- */
+const enreg = new Enregistreur();
+const DUREE_MAX_ENREG = 60;
+const eBtn = $('e-enregistrer'), eEtat = $('e-etat'), eProg = $('e-progres'), eAudio = $('e-audio');
+const eTonal = $('e-tonalite'), eBpm = $('e-bpm'), eAutres = $('e-autres'), eRes = $('e-resultats');
+const eGarder = $('e-garder'), eSuppr = $('e-supprimer'), eErreur = $('e-erreur');
+let eUrl = null;
+
+// Supprime l'audio de la mémoire et remet l'écran à zéro
+function effacerEnreg() {
+  if (eUrl) URL.revokeObjectURL(eUrl);
+  eUrl = null;
+  eAudio.pause();
+  eAudio.removeAttribute('src');
+  eAudio.hidden = eRes.hidden = eGarder.hidden = eSuppr.hidden = eAutres.hidden = eProg.hidden = eErreur.hidden = true;
+  eProg.value = 0;
+  eBtn.disabled = false;
+  eBtn.textContent = 'Enregistrer (1 min max)';
+  eBtn.classList.remove('marche');
+  eEtat.textContent = 'Appuie sur « Enregistrer », puis chante ou joue (1 minute maximum)';
+}
+function arreterEnreg() {
+  enreg.abandonner();
+  effacerEnreg();
+}
+
+async function analyserEnreg(son, sr) {
+  eBtn.classList.remove('marche');
+  eProg.hidden = true;
+  if (son.length < sr * 5) {
+    effacerEnreg();
+    eEtat.textContent = 'Trop court : enregistre au moins 5 secondes.';
+    return;
+  }
+  eBtn.disabled = true;
+  eBtn.textContent = 'Analyse…';
+  eEtat.textContent = 'Analyse en cours…';
+  await new Promise((r) => setTimeout(r, 50)); // laisse l'écran s'afficher avant le calcul
+  const classement = tonaliteDepuisSignal(son, sr);
+  const tempo = estimerBPM(son, sr);
+  eTonal.textContent = classement ? classement[0].nom : 'pas assez de son';
+  if (classement) {
+    eAutres.textContent = 'Autres possibilités : ' + classement[1].nom + ', ' + classement[2].nom;
+    eAutres.hidden = false;
+  }
+  if (tempo && tempo.confiance >= 0.25) {
+    eBpm.textContent = (tempo.confiance < 0.45 ? '≈ ' : '') + Math.round(tempo.bpm) + ' BPM';
+  } else {
+    eBpm.textContent = 'pas de pulsation claire';
+  }
+  eRes.hidden = false;
+  eUrl = URL.createObjectURL(encoderWav(son, sr));
+  eAudio.src = eUrl;
+  eAudio.hidden = eGarder.hidden = eSuppr.hidden = false;
+  eBtn.disabled = false;
+  eBtn.textContent = 'Enregistrer à nouveau';
+  eEtat.textContent = "Réécoute, puis garde l'audio si tu veux. Il sera supprimé si tu quittes cet écran ou si tu recommences.";
+}
+
+eBtn.onclick = async () => {
+  if (enreg.actif) return enreg.arreter();
+  effacerEnreg();
+  eBtn.disabled = true;
+  eEtat.textContent = 'Autorise le micro…';
+  try {
+    await enreg.demarrer(
+      DUREE_MAX_ENREG,
+      (sec) => {
+        eProg.value = sec;
+        eEtat.textContent = `Enregistrement… ${Math.floor(sec)} s / ${DUREE_MAX_ENREG} s`;
+      },
+      analyserEnreg,
+    );
+    eProg.hidden = false;
+    eBtn.disabled = false;
+    eBtn.textContent = 'Arrêter et analyser';
+    eBtn.classList.add('marche');
+  } catch (e) {
+    effacerEnreg();
+    eErreur.textContent = `Micro impossible (${e.name} : ${e.message}). Vérifie l'autorisation du micro pour ce site, puis réessaie.`;
+    eErreur.hidden = false;
+  }
+};
+eGarder.onclick = () => {
+  const a = document.createElement('a');
+  a.href = eUrl;
+  a.download = 'enregistrement-accordeur.wav';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  eEtat.textContent = "Audio enregistré dans tes fichiers. Il sera supprimé de l'app si tu quittes cet écran.";
+};
+eSuppr.onclick = effacerEnreg;
 
 /* ---------- Percussions : caisse claire, tom aigu, tom medium, tom basse — 2 peaux chacun ---------- */
 const FUTS = {

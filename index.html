@@ -57,9 +57,10 @@
     </section>
 
     <section id="vue-voix" role="tabpanel" aria-labelledby="onglet-voix" hidden>
-      <nav role="tablist" aria-label="Mode voix" class="sous-onglets">
+      <nav role="tablist" aria-label="Mode voix" class="sous-onglets sous-onglets-3">
         <button role="tab" id="mode-cercle" aria-controls="vue-cercle-int" aria-selected="true">Note en direct</button>
-        <button role="tab" id="mode-tonal" aria-controls="vue-tonal-int" aria-selected="false">Tonalité du morceau</button>
+        <button role="tab" id="mode-tonal" aria-controls="vue-tonal-int" aria-selected="false">Tonalité 10 s</button>
+        <button role="tab" id="mode-enreg" aria-controls="vue-enreg-int" aria-selected="false">Enregistrer</button>
       </nav>
 
       <div id="vue-cercle-int" role="tabpanel" aria-labelledby="mode-cercle">
@@ -88,6 +89,21 @@
         <p id="autres" class="autres" hidden></p>
         <button id="ecouter" class="jouer">Écouter 10 secondes</button>
         <p id="erreur-tonal" class="erreur" role="alert" hidden></p>
+      </div>
+      <div id="vue-enreg-int" role="tabpanel" aria-labelledby="mode-enreg" hidden>
+        <p class="aide">Enregistre jusqu'à 1 minute : l'app trouve la tonalité et le tempo (BPM). L'audio n'est gardé que si tu choisis de l'enregistrer, sinon il est supprimé.</p>
+        <div id="e-resultats" class="resultats" hidden>
+          <div><span class="etiquette">Tonalité</span><output id="e-tonalite">–</output></div>
+          <div><span class="etiquette">Tempo</span><output id="e-bpm">–</output></div>
+        </div>
+        <p id="e-autres" class="autres" hidden></p>
+        <p id="e-etat" class="etat" aria-live="polite">Appuie sur « Enregistrer », puis chante ou joue (1 minute maximum)</p>
+        <progress id="e-progres" max="60" value="0" hidden></progress>
+        <audio id="e-audio" controls hidden></audio>
+        <button id="e-enregistrer" class="jouer">Enregistrer (1 min max)</button>
+        <button id="e-garder" hidden>Garder l'audio (télécharger)</button>
+        <button id="e-supprimer" hidden>Supprimer et recommencer</button>
+        <p id="e-erreur" class="erreur" role="alert" hidden></p>
       </div>
     </section>
 
@@ -132,7 +148,8 @@
       <article id="info-confidentialite" hidden>
         <h2>Confidentialité</h2>
         <p>Cette application n'a pas de compte, pas de publicité et pas de statistiques. Elle ne dépose aucun cookie.</p>
-        <p><strong>Le micro :</strong> il sert uniquement à reconnaître les notes (accordeur, voix, percussions). Le son est analysé directement dans ton téléphone, à l'instant même. Il n'est ni enregistré, ni envoyé sur internet, ni conservé.</p>
+        <p><strong>Le micro :</strong> il sert uniquement à reconnaître les notes, la tonalité et le tempo. Le son est analysé directement dans ton téléphone. Il n'est jamais envoyé sur internet.</p>
+        <p><strong>L'enregistrement :</strong> dans l'onglet Voix, tu peux enregistrer jusqu'à 1 minute. Le son reste dans la mémoire temporaire de l'app, sans être sauvegardé. Il est supprimé dès que tu quittes l'écran, que tu recommences ou que tu fermes l'app. Il n'est gardé que si tu appuies toi-même sur « Garder l'audio » : le fichier va alors dans tes téléchargements.</p>
         <p>Ton navigateur te demande l'autorisation du micro. Tu peux la retirer à tout moment dans les réglages de ton navigateur.</p>
         <p>L'application garde en mémoire sur ton appareil ses propres fichiers, pour fonctionner sans réseau. Rien de personnel n'y est stocké.</p>
         <p>Une question sur tes données ? Voir la page Contact.</p>

@@ -111,3 +111,14 @@ main > h1 { text-align: center; color: var(--accent); }
 #vue-infos p { margin: 0; }
 #vue-infos a { color: var(--accent); }
 noscript p { text-align: center; color: var(--accent); }
+
+/* Enregistrer */
+#vue-enreg-int { display: grid; gap: 1.5rem; }
+#vue-enreg-int[hidden] { display: none; }
+.resultats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; text-align: center; }
+.resultats > div { border: 2px solid var(--ligne); border-radius: 0.75rem; padding: 0.8rem 0.4rem; display: grid; gap: 0.3rem; }
+.resultats[hidden] { display: none; }
+.etiquette { color: var(--doux); font-size: 0.8rem; }
+.resultats output { font-size: 1.5rem; font-weight: 700; line-height: 1.15; color: var(--accent); }
+#e-audio { width: 100%; }
+#e-audio[hidden], #e-garder[hidden], #e-supprimer[hidden] { display: none; }

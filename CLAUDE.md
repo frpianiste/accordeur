@@ -29,10 +29,13 @@ Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 5. Onglet Voix (cadran −12/+12 + tonalité) — fait
 6. Onglet Percussions (4 fûts, 2 peaux, seuils adaptatifs) — fait
 7. Version installable + hors ligne (manifest, service worker, icônes) — fait
-Plus tard : enregistrement voix/notes, autres instruments (basse, ukulélé, violon), comptes, IA.
+8. Pages Confidentialité / Contact / À propos, accessibilité, licence — fait
+9. Voix > Enregistrer : 1 min max, tonalité + BPM, audio gardé seulement si on le télécharge (rien n'est stocké) — fait
+Plus tard : tests automatiques, autres instruments (basse, ukulélé, violon), analyse plus poussée (notes les plus jouées, style de jeu), comptes, IA.
 
 ## Notes techniques
 - iPhone : le micro et le son ne démarrent qu'après un appui sur un bouton, et le site doit être en https.
 - Métronome : utiliser l'horloge de Web Audio pour le rythme, jamais un simple `setInterval` seul.
 - Percussions : détection par coups (volume), avec calibrage du bruit ambiant au démarrage (0,5 s, ne pas taper). Seuils jamais fixes.
 - Hors ligne : `public/sw.js`. Après un changement important, augmenter `VERSION` dans ce fichier pour forcer la mise à jour chez les utilisateurs.
+- Enregistrement : `src/enregistreur.js` (micro → mémoire), `src/analyse.js` (FFT, tonalité, BPM, export WAV). L'audio n'est jamais stocké ni envoyé ; il est supprimé en quittant l'écran. Le BPM est « pas de pulsation claire » si la confiance < 0,25.

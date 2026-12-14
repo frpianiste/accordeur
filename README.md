@@ -1,6 +1,6 @@
 # Accordeur
 
-Petite application web gratuite, en français : **métronome**, **accordeur de guitare**, **voix** (note en direct + tonalité d'un morceau) et **percussions** (caisse claire, toms, avec 2 peaux).
+Petite application web gratuite, en français : **métronome**, **accordeur de guitare**, **voix** (note en direct + tonalité d'un morceau) et **percussions**, avec un enregistrement d'1 minute (tonalité + tempo) (caisse claire, toms, avec 2 peaux).
 
 Site : https://frpianiste.github.io/accordeur/
 
