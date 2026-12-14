@@ -8,11 +8,14 @@ import { Percussion, ecartCourt } from './percussion.js';
 const $ = (id) => document.getElementById(id);
 
 /* ---------- Onglets ---------- */
+let dernierOnglet = 'metro';
 function afficher(nom) {
   for (const v of ['metro', 'accord', 'voix', 'percu']) {
     $('vue-' + v).hidden = v !== nom;
     $('onglet-' + v).setAttribute('aria-selected', v === nom);
   }
+  $('vue-infos').hidden = true;
+  dernierOnglet = nom;
   if (nom !== 'metro') arreterMetronome();
   if (nom !== 'accord') arreterAccordeur();
   if (nom !== 'voix') { arreterTonalite(); arreterCercle(); }
@@ -22,6 +25,35 @@ $('onglet-metro').onclick = () => afficher('metro');
 $('onglet-accord').onclick = () => afficher('accord');
 $('onglet-voix').onclick = () => afficher('voix');
 $('onglet-percu').onclick = () => afficher('percu');
+
+/* ---------- Pages d'information (confidentialité, contact, à propos) ---------- */
+function afficherInfo(nom) {
+  for (const v of ['metro', 'accord', 'voix', 'percu']) $('vue-' + v).hidden = true;
+  arreterMetronome(); arreterAccordeur(); arreterTonalite(); arreterCercle(); arreterPercussion();
+  $('vue-infos').hidden = false;
+  for (const a of document.querySelectorAll('#vue-infos article')) a.hidden = a.id !== 'info-' + nom;
+  window.scrollTo(0, 0);
+}
+for (const b of document.querySelectorAll('[data-info]')) b.onclick = () => afficherInfo(b.dataset.info);
+$('info-retour').onclick = () => afficher(dernierOnglet);
+
+/* ---------- Onglets au clavier : flèches gauche/droite, Début, Fin ---------- */
+for (const liste of document.querySelectorAll('[role="tablist"]')) {
+  liste.addEventListener('keydown', (e) => {
+    const onglets = [...liste.querySelectorAll('[role="tab"]')];
+    const i = onglets.indexOf(document.activeElement);
+    if (i < 0) return;
+    let j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % onglets.length;
+    else if (e.key === 'ArrowLeft') j = (i - 1 + onglets.length) % onglets.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = onglets.length - 1;
+    if (j === null) return;
+    e.preventDefault();
+    onglets[j].focus();
+    onglets[j].click();
+  });
+}
 
 /* ---------- Voix : choix entre « Note en direct » (cercle) et « Tonalité du morceau » ---------- */
 function afficherModeVoix(mode) {

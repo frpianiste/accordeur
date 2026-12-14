@@ -100,3 +100,14 @@ progress[hidden], .autres[hidden], .erreur[hidden] { display: none; }
 .cible select { flex: 1; max-width: 10rem; }
 .p-deux-peaux { margin: 0; text-align: center; color: var(--doux); font-size: 0.9rem; min-height: 1.3rem; }
 .p-deux-peaux.renseigne { color: var(--encre); }
+
+/* Titre, pied de page, pages d'information */
+main > h1 { text-align: center; color: var(--accent); }
+.pied { max-width: 26rem; margin: 0 auto; padding: 0 0 2rem; display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
+.pied button { min-height: 2.5rem; border: none; color: var(--doux); font-size: 0.85rem; text-decoration: underline; padding: 0 0.6rem; }
+#vue-infos article { display: grid; gap: 1rem; line-height: 1.5; }
+#vue-infos article[hidden] { display: none; }
+#vue-infos h2 { margin: 0; font-size: 1.3rem; }
+#vue-infos p { margin: 0; }
+#vue-infos a { color: var(--accent); }
+noscript p { text-align: center; color: var(--accent); }
