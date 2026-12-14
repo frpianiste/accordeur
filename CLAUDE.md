@@ -31,6 +31,7 @@ Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 7. Version installable + hors ligne (manifest, service worker, icônes) — fait
 8. Pages Confidentialité / Contact / À propos, accessibilité, licence — fait
 9. Voix > Enregistrer : 1 min max, tonalité + BPM, audio gardé seulement si on le télécharge (rien n'est stocké) — fait
+10. Refonte du design : couleur de scène par outil, barre d'onglets en bas sur téléphone / menu latéral sur PC, « Comment ça marche » par outil — fait
 Plus tard : tests automatiques, autres instruments (basse, ukulélé, violon), analyse plus poussée (notes les plus jouées, style de jeu), comptes, IA.
 
 ## Notes techniques
@@ -39,3 +40,4 @@ Plus tard : tests automatiques, autres instruments (basse, ukulélé, violon), a
 - Percussions : détection par coups (volume), avec calibrage du bruit ambiant au démarrage (0,5 s, ne pas taper). Seuils jamais fixes.
 - Hors ligne : `public/sw.js`. Après un changement important, augmenter `VERSION` dans ce fichier pour forcer la mise à jour chez les utilisateurs.
 - Enregistrement : `src/enregistreur.js` (micro → mémoire), `src/analyse.js` (FFT, tonalité, BPM, export WAV). L'audio n'est jamais stocké ni envoyé ; il est supprimé en quittant l'écran. Le BPM est « pas de pulsation claire » si la confiance < 0,25.
+- Design : `body[data-outil]` donne la couleur de scène (variable `--scene`). Téléphone : barre d'onglets fixe en bas ; PC (≥ 60rem) : menu à gauche et 2 colonnes (instrument + mode d'emploi). Polices installées avec l'app (`@fontsource-variable/bricolage-grotesque` et `figtree`), pas de CDN : tout marche hors ligne. Les identifiants (`id`) du HTML sont utilisés par `main.js` : ne pas les renommer à la légère.

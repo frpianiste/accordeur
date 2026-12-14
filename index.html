@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f2a2e" />
+  <meta name="theme-color" content="#FF6F59" />
+  <meta name="description" content="Accordeur gratuit : métronome, accordeur de guitare, voix (note en direct, tonalité) et percussions. Fonctionne sur téléphone, même sans réseau." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Accordeur" />
@@ -11,169 +12,279 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="favicon.png" />
-  <meta name="description" content="Accordeur gratuit : métronome, accordeur de guitare, voix (note en direct, tonalité) et percussions. Fonctionne sur téléphone, même sans réseau." />
   <title>Accordeur : métronome, guitare, voix, percussions</title>
 </head>
-<body>
-  <main>
-    <h1>Accordeur</h1>
-    <noscript><p>Cette application a besoin de JavaScript pour fonctionner. Active-le dans ton navigateur.</p></noscript>
-    <nav role="tablist" aria-label="Outils">
-      <button role="tab" id="onglet-metro" aria-controls="vue-metro" aria-selected="true">Métronome</button>
-      <button role="tab" id="onglet-accord" aria-controls="vue-accord" aria-selected="false">Accordeur</button>
-      <button role="tab" id="onglet-voix" aria-controls="vue-voix" aria-selected="false">Voix</button>
-      <button role="tab" id="onglet-percu" aria-controls="vue-percu" aria-selected="false">Percussions</button>
-    </nav>
+<body data-outil="metro">
+  <div class="app">
+    <aside class="lateral">
+      <header class="marque">
+        <img src="icon-192.png" alt="" width="40" height="40" />
+        <h1>Accordeur</h1>
+      </header>
 
-    <section id="vue-metro" role="tabpanel" aria-labelledby="onglet-metro">
-      <div class="tempo">
-        <button id="moins" aria-label="Ralentir de 1">−</button>
-        <div><output id="bpm">100</output><span>pulsations par minute</span></div>
-        <button id="plus" aria-label="Accélérer de 1">+</button>
-      </div>
-      <input id="curseur" type="range" min="30" max="240" value="100" aria-label="Tempo" />
-      <label class="mesure">Mesure
-        <select id="mesure">
-          <option value="2">2/4</option>
-          <option value="3">3/4</option>
-          <option value="4" selected>4/4</option>
-          <option value="6">6/8</option>
-        </select>
-      </label>
-      <div id="temps" aria-hidden="true"></div>
-      <button id="jouer" class="jouer">Démarrer</button>
-    </section>
-
-    <section id="vue-accord" role="tabpanel" aria-labelledby="onglet-accord" hidden>
-      <p id="note" class="note" aria-live="polite">–</p>
-      <p id="etat" class="etat" aria-live="polite">Joue une corde de guitare</p>
-      <div class="jauge" aria-hidden="true">
-        <span class="milieu"></span>
-        <span id="aiguille" class="aiguille"></span>
-      </div>
-      <ul id="cordes" class="cordes"></ul>
-      <button id="micro" class="jouer">Activer le micro</button>
-      <p id="erreur" class="erreur" role="alert" hidden></p>
-    </section>
-
-    <section id="vue-voix" role="tabpanel" aria-labelledby="onglet-voix" hidden>
-      <nav role="tablist" aria-label="Mode voix" class="sous-onglets sous-onglets-3">
-        <button role="tab" id="mode-cercle" aria-controls="vue-cercle-int" aria-selected="true">Note en direct</button>
-        <button role="tab" id="mode-tonal" aria-controls="vue-tonal-int" aria-selected="false">Tonalité 10 s</button>
-        <button role="tab" id="mode-enreg" aria-controls="vue-enreg-int" aria-selected="false">Enregistrer</button>
+      <nav class="outils" role="tablist" aria-label="Outils">
+        <button role="tab" id="onglet-metro" aria-controls="vue-metro" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8l-2.6-17h-2.8z"/><path d="M12 16.5 16 7"/></svg>
+          <span class="nom">Métronome</span>
+          <span class="desc">Le rythme, du lent au rapide</span>
+        </button>
+        <button role="tab" id="onglet-accord" aria-controls="vue-accord" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l3.2-6.2"/><path d="M12 8.5V6"/></svg>
+          <span class="nom">Accordeur</span>
+          <span class="desc">Guitare, corde par corde</span>
+        </button>
+        <button role="tab" id="onglet-voix" aria-controls="vue-voix" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>
+          <span class="nom">Voix</span>
+          <span class="desc">Note, tonalité, tempo, enregistrement</span>
+        </button>
+        <button role="tab" id="onglet-percu" aria-controls="vue-percu" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v7c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M9 3.5 12 8M15 3.5 12 8"/></svg>
+          <span class="nom">Percussions</span>
+          <span class="desc">Les peaux de ta batterie</span>
+        </button>
       </nav>
 
-      <div id="vue-cercle-int" role="tabpanel" aria-labelledby="mode-cercle">
-        <p class="aide">Suit ta voix ou ton instrument note par note, pendant que tu chantes ou joues.</p>
-        <svg id="cadran" viewBox="0 0 300 300" role="img" aria-label="Cadran des demi-tons, de -12 à +12">
-          <circle class="anneau" cx="150" cy="150" r="105" />
-          <g id="graduations"></g>
-          <g id="aiguille-c" transform="rotate(0 150 150)">
-            <line class="trait" x1="150" y1="112" x2="150" y2="50" />
-            <circle class="pointe" cx="150" cy="50" r="6" />
-          </g>
-          <text id="c-note" class="c-note" x="150" y="158" text-anchor="middle">–</text>
-          <text id="c-decalage" class="c-dec" x="150" y="186" text-anchor="middle"></text>
-        </svg>
-        <p id="c-etat" class="etat" aria-live="polite">Appuie sur « Écouter », puis chante une note : ce sera le 00</p>
-        <button id="c-ecouter" class="jouer">Écouter</button>
-        <button id="c-zero">Nouveau 00</button>
-        <p id="c-erreur" class="erreur" role="alert" hidden></p>
-      </div>
+      <footer class="pied">
+        <button data-info="confidentialite">Confidentialité</button>
+        <button data-info="contact">Contact</button>
+        <button data-info="apropos">À propos</button>
+      </footer>
+    </aside>
 
-      <div id="vue-tonal-int" role="tabpanel" aria-labelledby="mode-tonal" hidden>
-        <p class="aide">Trouve la tonalité d'un morceau ou d'une mélodie entière (réponse après 10 secondes).</p>
-        <p id="tonalite" class="tonalite" aria-live="polite">–</p>
-        <p id="tonal-etat" class="etat" aria-live="polite">Chante, joue ou mets de la musique près du micro</p>
-        <progress id="progres" max="100" value="0" hidden></progress>
-        <p id="autres" class="autres" hidden></p>
-        <button id="ecouter" class="jouer">Écouter 10 secondes</button>
-        <p id="erreur-tonal" class="erreur" role="alert" hidden></p>
-      </div>
-      <div id="vue-enreg-int" role="tabpanel" aria-labelledby="mode-enreg" hidden>
-        <p class="aide">Enregistre jusqu'à 1 minute : l'app trouve la tonalité et le tempo (BPM). L'audio n'est gardé que si tu choisis de l'enregistrer, sinon il est supprimé.</p>
-        <div id="e-resultats" class="resultats" hidden>
-          <div><span class="etiquette">Tonalité</span><output id="e-tonalite">–</output></div>
-          <div><span class="etiquette">Tempo</span><output id="e-bpm">–</output></div>
+    <main>
+      <noscript><p>Cette application a besoin de JavaScript pour fonctionner. Active-le dans ton navigateur.</p></noscript>
+
+      <!-- ===== Métronome ===== -->
+      <section id="vue-metro" role="tabpanel" aria-labelledby="onglet-metro">
+        <header class="tete">
+          <h2>Métronome</h2>
+          <p>Un rythme régulier pour jouer en place.</p>
+        </header>
+        <div class="volet">
+          <div class="instrument">
+            <div class="tempo">
+              <button id="moins" aria-label="Ralentir de 1">−</button>
+              <div><output id="bpm">100</output><span>pulsations par minute</span></div>
+              <button id="plus" aria-label="Accélérer de 1">+</button>
+            </div>
+            <input id="curseur" type="range" min="30" max="240" value="100" aria-label="Tempo" />
+            <label class="champ">Mesure
+              <select id="mesure">
+                <option value="2">2/4</option>
+                <option value="3">3/4</option>
+                <option value="4" selected>4/4</option>
+                <option value="6">6/8</option>
+              </select>
+            </label>
+            <div id="temps" aria-hidden="true"></div>
+            <button id="jouer" class="jouer">Démarrer</button>
+          </div>
+          <details class="mode-emploi">
+            <summary>Comment ça marche</summary>
+            <ol>
+              <li>Règle le tempo avec − et +, ou fais glisser le curseur.</li>
+              <li>Choisis la mesure : 2/4, 3/4, 4/4 ou 6/8.</li>
+              <li>Appuie sur Démarrer. Le premier temps sonne plus fort que les autres.</li>
+            </ol>
+          </details>
         </div>
-        <p id="e-autres" class="autres" hidden></p>
-        <p id="e-etat" class="etat" aria-live="polite">Appuie sur « Enregistrer », puis chante ou joue (1 minute maximum)</p>
-        <progress id="e-progres" max="60" value="0" hidden></progress>
-        <audio id="e-audio" controls hidden></audio>
-        <button id="e-enregistrer" class="jouer">Enregistrer (1 min max)</button>
-        <button id="e-garder" hidden>Garder l'audio (télécharger)</button>
-        <button id="e-supprimer" hidden>Supprimer et recommencer</button>
-        <p id="e-erreur" class="erreur" role="alert" hidden></p>
-      </div>
-    </section>
+      </section>
 
-    <section id="vue-percu" role="tabpanel" aria-labelledby="onglet-percu" hidden>
-      <p class="aide">Choisis le fût, puis la peau que tu règles (frappe = dessus, résonance = dessous), et tape dessus. Une note cible est facultative : il n'existe pas de norme universelle, c'est toi qui choisis le son que tu veux.</p>
-      <nav role="tablist" aria-label="Fût" class="sous-onglets sous-onglets-4">
-        <button role="tab" class="fut" id="fut-claire" aria-selected="true">Caisse claire</button>
-        <button role="tab" class="fut" id="fut-aigu" aria-selected="false">Tom aigu</button>
-        <button role="tab" class="fut" id="fut-medium" aria-selected="false">Tom medium</button>
-        <button role="tab" class="fut" id="fut-basse" aria-selected="false">Tom basse</button>
-      </nav>
+      <!-- ===== Accordeur ===== -->
+      <section id="vue-accord" role="tabpanel" aria-labelledby="onglet-accord" hidden>
+        <header class="tete">
+          <h2>Accordeur</h2>
+          <p>Accorde ta guitare corde par corde.</p>
+        </header>
+        <div class="volet">
+          <div class="instrument">
+            <p id="note" class="note" aria-live="polite">–</p>
+            <p id="etat" class="etat" aria-live="polite">Joue une corde de guitare</p>
+            <div class="jauge" aria-hidden="true">
+              <span class="milieu"></span>
+              <span id="aiguille" class="aiguille"></span>
+            </div>
+            <ul id="cordes" class="cordes"></ul>
+            <button id="micro" class="jouer">Activer le micro</button>
+            <p id="erreur" class="erreur" role="alert" hidden></p>
+          </div>
+          <details class="mode-emploi">
+            <summary>Comment ça marche</summary>
+            <ol>
+              <li>Appuie sur Activer le micro et autorise-le quand ton navigateur le demande.</li>
+              <li>Joue une seule corde à vide, laisse-la sonner.</li>
+              <li>Tourne la clé jusqu'à ce que l'aiguille soit au centre : la corde est juste.</li>
+            </ol>
+          </details>
+        </div>
+      </section>
 
-      <nav role="tablist" aria-label="Peau" class="sous-onglets">
-        <button role="tab" class="peau" id="peau-frappe" aria-selected="true">Peau de frappe</button>
-        <button role="tab" class="peau" id="peau-resonance" aria-selected="false">Peau de résonance</button>
-      </nav>
+      <!-- ===== Voix ===== -->
+      <section id="vue-voix" role="tabpanel" aria-labelledby="onglet-voix" hidden>
+        <header class="tete">
+          <h2>Voix</h2>
+          <p>Trouve une note, une tonalité ou un tempo avec le micro.</p>
+        </header>
+        <nav role="tablist" aria-label="Mode voix" class="segments">
+          <button role="tab" id="mode-cercle" aria-controls="vue-cercle-int" aria-selected="true">Note en direct</button>
+          <button role="tab" id="mode-tonal" aria-controls="vue-tonal-int" aria-selected="false">Tonalité 10 s</button>
+          <button role="tab" id="mode-enreg" aria-controls="vue-enreg-int" aria-selected="false">Enregistrer</button>
+        </nav>
 
-      <div class="meter" aria-hidden="true">
-        <div id="p-meter-barre" class="meter-barre"></div>
-        <div id="p-meter-seuil" class="meter-seuil"></div>
-      </div>
-      <p id="p-meter-etat" class="p-meter-etat">&nbsp;</p>
+        <div id="vue-cercle-int" class="volet" role="tabpanel" aria-labelledby="mode-cercle">
+          <div class="instrument">
+            <svg id="cadran" viewBox="0 0 300 300" role="img" aria-label="Cadran des demi-tons, de -12 à +12">
+              <circle class="anneau" cx="150" cy="150" r="105" />
+              <g id="graduations"></g>
+              <g id="aiguille-c" transform="rotate(0 150 150)">
+                <line class="trait" x1="150" y1="112" x2="150" y2="50" />
+                <circle class="pointe" cx="150" cy="50" r="6" />
+              </g>
+              <text id="c-note" class="c-note" x="150" y="158" text-anchor="middle">–</text>
+              <text id="c-decalage" class="c-dec" x="150" y="186" text-anchor="middle"></text>
+            </svg>
+            <p id="c-etat" class="etat" aria-live="polite">Appuie sur « Écouter », puis chante une note : ce sera le 00</p>
+            <button id="c-ecouter" class="jouer">Écouter</button>
+            <button id="c-zero" class="secondaire">Nouveau 00</button>
+            <p id="c-erreur" class="erreur" role="alert" hidden></p>
+          </div>
+          <details class="mode-emploi">
+            <summary>Comment ça marche</summary>
+            <ol>
+              <li>Appuie sur Écouter, puis chante ou joue une note : elle devient le 00.</li>
+              <li>Monte ou descends : l'aiguille montre l'écart en demi-tons, de −12 à +12.</li>
+              <li>Appuie sur Nouveau 00 pour choisir une autre note de départ.</li>
+            </ol>
+          </details>
+        </div>
 
-      <p id="p-note" class="tonalite" aria-live="polite">–</p>
-      <p id="p-freq" class="p-freq">&nbsp;</p>
+        <div id="vue-tonal-int" class="volet" role="tabpanel" aria-labelledby="mode-tonal" hidden>
+          <div class="instrument">
+            <p id="tonalite" class="tonalite" aria-live="polite">–</p>
+            <p id="tonal-etat" class="etat" aria-live="polite">Chante, joue ou mets de la musique près du micro</p>
+            <progress id="progres" max="100" value="0" hidden></progress>
+            <p id="autres" class="autres" hidden></p>
+            <button id="ecouter" class="jouer">Écouter 10 secondes</button>
+            <p id="erreur-tonal" class="erreur" role="alert" hidden></p>
+          </div>
+          <details class="mode-emploi">
+            <summary>Comment ça marche</summary>
+            <ol>
+              <li>Appuie sur Écouter 10 secondes.</li>
+              <li>Chante, joue ou mets le morceau près du micro pendant ces 10 secondes.</li>
+              <li>La tonalité apparaît à la fin, avec deux autres possibilités si tu hésites.</li>
+            </ol>
+          </details>
+        </div>
 
-      <label class="cible">Note cible de cette peau (facultatif)
-        <select id="p-cible">
-          <option value="">Aucune</option>
-          <option>Do</option><option>Do♯</option><option>Ré</option><option>Mi♭</option>
-          <option>Mi</option><option>Fa</option><option>Fa♯</option><option>Sol</option>
-          <option>La♭</option><option>La</option><option>Si♭</option><option>Si</option>
-        </select>
-      </label>
-      <p id="p-ecart" class="etat" aria-live="polite">&nbsp;</p>
-      <p id="p-deux-peaux" class="p-deux-peaux" aria-live="polite">&nbsp;</p>
+        <div id="vue-enreg-int" class="volet" role="tabpanel" aria-labelledby="mode-enreg" hidden>
+          <div class="instrument">
+            <div id="e-resultats" class="resultats" hidden>
+              <div><span class="etiquette">Tonalité</span><output id="e-tonalite">–</output></div>
+              <div><span class="etiquette">Tempo</span><output id="e-bpm">–</output></div>
+            </div>
+            <p id="e-autres" class="autres" hidden></p>
+            <p id="e-etat" class="etat" aria-live="polite">Appuie sur « Enregistrer », puis chante ou joue (1 minute maximum)</p>
+            <progress id="e-progres" max="60" value="0" hidden></progress>
+            <audio id="e-audio" controls hidden></audio>
+            <button id="e-enregistrer" class="jouer">Enregistrer (1 min max)</button>
+            <button id="e-garder" class="secondaire" hidden>Garder l'audio (télécharger)</button>
+            <button id="e-supprimer" class="secondaire" hidden>Supprimer et recommencer</button>
+            <p id="e-erreur" class="erreur" role="alert" hidden></p>
+          </div>
+          <details class="mode-emploi">
+            <summary>Comment ça marche</summary>
+            <ol>
+              <li>Appuie sur Enregistrer, puis chante ou joue jusqu'à 1 minute.</li>
+              <li>Appuie sur Arrêter et analyser : l'app donne la tonalité et le tempo (BPM).</li>
+              <li>Réécoute, puis garde l'audio si tu veux. Sinon il est supprimé quand tu quittes l'écran.</li>
+            </ol>
+          </details>
+        </div>
+      </section>
 
-      <button id="p-ecouter" class="jouer">Écouter</button>
-      <p id="p-erreur" class="erreur" role="alert" hidden></p>
-    </section>
-    <section id="vue-infos" hidden>
-      <article id="info-confidentialite" hidden>
-        <h2>Confidentialité</h2>
-        <p>Cette application n'a pas de compte, pas de publicité et pas de statistiques. Elle ne dépose aucun cookie.</p>
-        <p><strong>Le micro :</strong> il sert uniquement à reconnaître les notes, la tonalité et le tempo. Le son est analysé directement dans ton téléphone. Il n'est jamais envoyé sur internet.</p>
-        <p><strong>L'enregistrement :</strong> dans l'onglet Voix, tu peux enregistrer jusqu'à 1 minute. Le son reste dans la mémoire temporaire de l'app, sans être sauvegardé. Il est supprimé dès que tu quittes l'écran, que tu recommences ou que tu fermes l'app. Il n'est gardé que si tu appuies toi-même sur « Garder l'audio » : le fichier va alors dans tes téléchargements.</p>
-        <p>Ton navigateur te demande l'autorisation du micro. Tu peux la retirer à tout moment dans les réglages de ton navigateur.</p>
-        <p>L'application garde en mémoire sur ton appareil ses propres fichiers, pour fonctionner sans réseau. Rien de personnel n'y est stocké.</p>
-        <p>Une question sur tes données ? Voir la page Contact.</p>
-      </article>
-      <article id="info-contact" hidden>
-        <h2>Contact</h2>
-        <p>Un bug, une idée, une question ? Écris-moi :</p>
-        <p><a href="https://wa.me/24160175715">WhatsApp : +241 60 17 57 15</a></p>
-        <p>Si tu signales un problème, dis-moi quel téléphone tu as (par exemple iPhone, Safari) et ce que tu faisais à ce moment-là.</p>
-      </article>
-      <article id="info-apropos" hidden>
-        <h2>À propos</h2>
-        <p>Accordeur est une application gratuite créée par Imperators (Gabon) : métronome, accordeur de guitare, voix et percussions.</p>
-        <p>Elle est fournie telle quelle, sans garantie. Les notes détectées sont une aide : fie-toi aussi à ton oreille.</p>
-        <p>Construite avec HTML, CSS et JavaScript, Vite, la Web Audio API et la bibliothèque Pitchy (détection de hauteur de note). Code : <a href="https://github.com/frpianiste/accordeur">github.com/frpianiste/accordeur</a>. Tous droits réservés.</p>
-      </article>
-      <button id="info-retour">Retour</button>
-    </section>
-  </main>
-  <footer class="pied">
-    <button data-info="confidentialite">Confidentialité</button>
-    <button data-info="contact">Contact</button>
-    <button data-info="apropos">À propos</button>
-  </footer>
+      <!-- ===== Percussions ===== -->
+      <section id="vue-percu" role="tabpanel" aria-labelledby="onglet-percu" hidden>
+        <header class="tete">
+          <h2>Percussions</h2>
+          <p>Règle les peaux de ta caisse claire et de tes toms.</p>
+        </header>
+        <div class="volet">
+          <div class="instrument">
+            <nav role="tablist" aria-label="Fût" class="segments segments-4">
+              <button role="tab" class="fut" id="fut-claire" aria-selected="true">Caisse claire</button>
+              <button role="tab" class="fut" id="fut-aigu" aria-selected="false">Tom aigu</button>
+              <button role="tab" class="fut" id="fut-medium" aria-selected="false">Tom medium</button>
+              <button role="tab" class="fut" id="fut-basse" aria-selected="false">Tom basse</button>
+            </nav>
+            <nav role="tablist" aria-label="Peau" class="segments">
+              <button role="tab" class="peau" id="peau-frappe" aria-selected="true">Peau de frappe</button>
+              <button role="tab" class="peau" id="peau-resonance" aria-selected="false">Peau de résonance</button>
+            </nav>
+
+            <div class="meter" aria-hidden="true">
+              <div id="p-meter-barre" class="meter-barre"></div>
+              <div id="p-meter-seuil" class="meter-seuil"></div>
+            </div>
+            <p id="p-meter-etat" class="p-meter-etat">&nbsp;</p>
+
+            <p id="p-note" class="tonalite" aria-live="polite">–</p>
+            <p id="p-freq" class="p-freq">&nbsp;</p>
+
+            <label class="champ">Note cible de cette peau (facultatif)
+              <select id="p-cible">
+                <option value="">Aucune</option>
+                <option>Do</option><option>Do♯</option><option>Ré</option><option>Mi♭</option>
+                <option>Mi</option><option>Fa</option><option>Fa♯</option><option>Sol</option>
+                <option>La♭</option><option>La</option><option>Si♭</option><option>Si</option>
+              </select>
+            </label>
+            <p id="p-ecart" class="etat" aria-live="polite">&nbsp;</p>
+            <p id="p-deux-peaux" class="p-deux-peaux" aria-live="polite">&nbsp;</p>
+
+            <button id="p-ecouter" class="jouer">Écouter</button>
+            <p id="p-erreur" class="erreur" role="alert" hidden></p>
+          </div>
+          <details class="mode-emploi">
+            <summary>Comment ça marche</summary>
+            <ol>
+              <li>Choisis le fût, puis la peau : la peau de frappe est le dessus, la peau de résonance est le dessous.</li>
+              <li>Appuie sur Écouter et attends la fin du calibrage (une demi-seconde, ne tape pas encore).</li>
+              <li>Tape sur la peau : l'app affiche la note. Tu peux choisir une note cible pour voir l'écart.</li>
+            </ol>
+            <p class="remarque">Il n'existe pas de norme universelle pour l'écart entre les deux peaux : choisis le son que tu veux.</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- ===== Pages d'information ===== -->
+      <section id="vue-infos" hidden>
+        <article id="info-confidentialite" hidden>
+          <h2>Confidentialité</h2>
+          <p>Cette application n'a pas de compte, pas de publicité et pas de statistiques. Elle ne dépose aucun cookie.</p>
+          <p><strong>Le micro :</strong> il sert uniquement à reconnaître les notes, la tonalité et le tempo. Le son est analysé directement dans ton téléphone. Il n'est jamais envoyé sur internet.</p>
+          <p><strong>L'enregistrement :</strong> dans l'onglet Voix, tu peux enregistrer jusqu'à 1 minute. Le son reste dans la mémoire temporaire de l'app, sans être sauvegardé. Il est supprimé dès que tu quittes l'écran, que tu recommences ou que tu fermes l'app. Il n'est gardé que si tu appuies toi-même sur « Garder l'audio » : le fichier va alors dans tes téléchargements.</p>
+          <p>Ton navigateur te demande l'autorisation du micro. Tu peux la retirer à tout moment dans les réglages de ton navigateur.</p>
+          <p>L'application garde en mémoire sur ton appareil ses propres fichiers, pour fonctionner sans réseau. Rien de personnel n'y est stocké.</p>
+          <p>Une question sur tes données ? Voir la page Contact.</p>
+        </article>
+        <article id="info-contact" hidden>
+          <h2>Contact</h2>
+          <p>Un bug, une idée, une question ? Écris-moi :</p>
+          <p><a href="https://wa.me/24160175715">WhatsApp : +241 60 17 57 15</a></p>
+          <p>Si tu signales un problème, dis-moi quel téléphone tu as (par exemple iPhone, Safari) et ce que tu faisais à ce moment-là.</p>
+        </article>
+        <article id="info-apropos" hidden>
+          <h2>À propos</h2>
+          <p>Accordeur est une application gratuite créée par Imperators (Gabon) : métronome, accordeur de guitare, voix et percussions.</p>
+          <p>Elle est fournie telle quelle, sans garantie. Les notes détectées sont une aide : fie-toi aussi à ton oreille.</p>
+          <p>Construite avec HTML, CSS et JavaScript, Vite, la Web Audio API et la bibliothèque Pitchy (détection de hauteur de note). Polices : Bricolage Grotesque et Figtree. Code : <a href="https://github.com/frpianiste/accordeur">github.com/frpianiste/accordeur</a>. Tous droits réservés.</p>
+        </article>
+        <button id="info-retour" class="secondaire">Retour</button>
+      </section>
+    </main>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

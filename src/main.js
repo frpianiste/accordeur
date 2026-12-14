@@ -1,3 +1,5 @@
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/figtree';
 import './style.css';
 import { Metronome } from './metronome.js';
 import { Accordeur, CORDES } from './accordeur.js';
@@ -17,6 +19,7 @@ function afficher(nom) {
     $('onglet-' + v).setAttribute('aria-selected', v === nom);
   }
   $('vue-infos').hidden = true;
+  document.body.dataset.outil = nom;
   dernierOnglet = nom;
   if (nom !== 'metro') arreterMetronome();
   if (nom !== 'accord') arreterAccordeur();
@@ -33,11 +36,20 @@ function afficherInfo(nom) {
   for (const v of ['metro', 'accord', 'voix', 'percu']) $('vue-' + v).hidden = true;
   arreterMetronome(); arreterAccordeur(); arreterTonalite(); arreterCercle(); arreterEnreg(); arreterPercussion();
   $('vue-infos').hidden = false;
+  document.body.dataset.outil = 'infos';
   for (const a of document.querySelectorAll('#vue-infos article')) a.hidden = a.id !== 'info-' + nom;
   window.scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll('[data-info]')) b.onclick = () => afficherInfo(b.dataset.info);
 $('info-retour').onclick = () => afficher(dernierOnglet);
+
+/* ---------- Mode d'emploi : ouvert sur grand écran, replié sur téléphone ---------- */
+const grandEcran = window.matchMedia('(min-width: 60rem)');
+function reglerModesEmploi() {
+  for (const d of document.querySelectorAll('details.mode-emploi')) d.open = grandEcran.matches;
+}
+grandEcran.addEventListener('change', reglerModesEmploi);
+reglerModesEmploi();
 
 /* ---------- Onglets au clavier : flèches gauche/droite, Début, Fin ---------- */
 for (const liste of document.querySelectorAll('[role="tablist"]')) {
@@ -120,7 +132,7 @@ dessinerTemps();
 const liste = $('cordes');
 CORDES.forEach((c) => {
   const li = document.createElement('li');
-  li.textContent = c.note.replace(/\d/, '');
+  li.textContent = c.nom.split(' ')[0]; // Mi, La, Ré, Sol, Si, Mi (en français)
   li.title = c.nom;
   liste.appendChild(li);
 });
@@ -139,7 +151,7 @@ function montrer(r) {
   }
   const c = Math.max(-50, Math.min(50, r.cents));
   const juste = Math.abs(r.cents) < 5;
-  noteEl.textContent = r.corde.note.replace(/\d/, '');
+  noteEl.textContent = r.corde.nom.split(' ')[0];
   etatEl.textContent = juste ? 'Accordée' : r.cents < 0 ? 'Trop bas : serre la corde' : 'Trop haut : desserre la corde';
   etatEl.classList.toggle('juste', juste);
   aiguille.style.left = `${50 + c}%`;
