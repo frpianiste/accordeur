@@ -11,7 +11,11 @@ export const CORDES = [
 ];
 
 // Écart en cents (100 cents = un demi-ton)
-const cents = (f, cible) => 1200 * Math.log2(f / cible);
+export const cents = (f, cible) => 1200 * Math.log2(f / cible);
+
+// La corde de guitare la plus proche d'une fréquence (comparée en cents)
+export const cordeLaPlusProche = (freq) =>
+  CORDES.reduce((a, b) => (Math.abs(cents(freq, a.freq)) < Math.abs(cents(freq, b.freq)) ? a : b));
 
 export class Accordeur {
   constructor(onResultat) {
@@ -69,8 +73,7 @@ export class Accordeur {
     const maintenant = performance.now();
     if (clarte > 0.92 && freq > 65 && freq < 400) {
       // On cherche la corde la plus proche (en cents)
-      const corde = CORDES.reduce((a, b) =>
-        Math.abs(cents(freq, a.freq)) < Math.abs(cents(freq, b.freq)) ? a : b);
+      const corde = cordeLaPlusProche(freq);
       this.derniere = maintenant;
       this.onResultat({ corde, cents: cents(freq, corde.freq), freq });
     } else if (maintenant - this.derniere > 600) {

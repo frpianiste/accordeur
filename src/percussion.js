@@ -1,5 +1,5 @@
 import { PitchDetector } from 'pitchy';
-import { NOTES } from './tonalite.js';
+import { NOTES, midiDepuisFrequence, nomDepuisMidi } from './tonalite.js';
 
 // Détection pensée pour un coup de tambour : un son bref, qui décroît vite,
 // pas une note tenue comme une corde de guitare. On attend un « coup »
@@ -93,7 +93,7 @@ export class Percussion {
       this.coupDepuis = maintenant;
       const [freq, clarte] = this.detecteur.findPitch(this.tampon, this.ctx.sampleRate);
       if (clarte > 0.55 && freq > 60 && freq < 500) {
-        this.onCoup({ note: NOTES[((Math.round(69 + 12 * Math.log2(freq / 440)) % 12) + 12) % 12], freq, clarte });
+        this.onCoup({ note: nomDepuisMidi(midiDepuisFrequence(freq)), freq, clarte });
       } else {
         this.onCoup(null); // coup entendu, mais pas de hauteur assez nette
       }

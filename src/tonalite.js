@@ -2,6 +2,11 @@
 // le plus (sur 12 notes, sans tenir compte de l'octave), puis on compare
 // avec le profil typique d'une tonalité majeure et mineure (Krumhansl).
 export const NOTES = ['Do', 'Do♯', 'Ré', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'];
+// Numéro de note « MIDI » à partir d'une fréquence (69 = La 440 Hz, 60 = Do du milieu)
+export const midiDepuisFrequence = (freq) => 69 + 12 * Math.log2(freq / 440);
+// Nom français de la note la plus proche (sans l'octave)
+export const nomDepuisMidi = (midi) => NOTES[((Math.round(midi) % 12) + 12) % 12];
+
 const MAJEUR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 const MINEUR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
@@ -43,8 +48,7 @@ export function chromaDepuisSpectre(octets, sampleRate, fftSize) {
     const v = octets[i];
     if (v > octets[i - 1] && v >= octets[i + 1]) { // seulement les « pics »
       const poids = 10 ** (((v - 255) / 255) * 3.5); // 70 dB de dynamique
-      const midi = 69 + 12 * Math.log2((i * pas) / 440);
-      chroma[((Math.round(midi) % 12) + 12) % 12] += poids;
+      chroma[((Math.round(midiDepuisFrequence(i * pas)) % 12) + 12) % 12] += poids;
       total += poids;
     }
   }

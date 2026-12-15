@@ -1,4 +1,5 @@
 import { PitchDetector } from 'pitchy';
+import { midiDepuisFrequence } from './tonalite.js';
 
 // Suit la note chantée ou jouée en continu (voix : environ 70 à 1100 Hz).
 // Envoie à chaque instant la note sous forme de numéro décimal (69 = La 440 Hz,
@@ -55,7 +56,7 @@ export class Voix {
     const [freq, clarte] = this.detecteur.findPitch(this.tampon, this.ctx.sampleRate);
     const maintenant = performance.now();
     if (clarte > 0.9 && freq > 70 && freq < 1100) {
-      this.historique.push(69 + 12 * Math.log2(freq / 440));
+      this.historique.push(midiDepuisFrequence(freq));
       if (this.historique.length > 5) this.historique.shift();
       const tri = [...this.historique].sort((a, b) => a - b);
       this.derniere = maintenant;

@@ -3,7 +3,7 @@ import '@fontsource-variable/figtree';
 import './style.css';
 import { Metronome } from './metronome.js';
 import { Accordeur, CORDES } from './accordeur.js';
-import { Tonalite, NOTES } from './tonalite.js';
+import { Tonalite, nomDepuisMidi } from './tonalite.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
 import { Enregistreur } from './enregistreur.js';
@@ -282,7 +282,7 @@ for (let k = -11; k <= 12; k++) {
   $('graduations').appendChild(plus);
 }
 
-const nomNote = (midi) => NOTES[((Math.round(midi) % 12) + 12) % 12];
+const nomNote = nomDepuisMidi;
 const cEtat = $('c-etat'), cNote = $('c-note'), cDec = $('c-decalage');
 const cEcouter = $('c-ecouter'), cErreur = $('c-erreur');
 let zero = null; // numéro de la note de départ (le 00)

@@ -12,13 +12,15 @@ Ouvrir le site dans **Safari** → bouton Partager → **Sur l'écran d'accueil*
 npm install
 npm run dev      # test en local
 npm run build    # fabrique le site dans dist/
+npm test         # lance les tests automatiques (une seconde)
 ```
-Chaque push sur `main` redéploie le site (GitHub Actions → GitHub Pages).
+Chaque push sur `main` lance d'abord les tests, puis redéploie le site (GitHub Actions → GitHub Pages). Si un test échoue, rien n'est publié.
 
 ## Organisation du code
 - `index.html` : la structure des 4 onglets
 - `src/main.js` : branche les boutons et l'affichage
 - `src/metronome.js`, `accordeur.js`, `voix.js`, `tonalite.js`, `percussion.js` : une fonction chacun
+- `tests/` : les tests automatiques (calculs de notes, tonalité, BPM, WAV, et cohérence HTML/JS)
 - `public/` : icônes, `manifest.webmanifest` (identité de l'app) et `sw.js` (mode hors ligne)
 
 ## Technique
