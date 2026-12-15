@@ -103,10 +103,26 @@ input[type='range'] { width: 100%; accent-color: var(--encre); height: 2rem; }
 .tempo button { width: 4.5rem; height: 4.5rem; font-size: 2.2rem; line-height: 1; padding: 0; font-weight: 600; }
 .tempo output { display: block; font-family: var(--affichage); font-weight: 800; font-size: clamp(5.5rem, 26vw, 7.5rem); line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .tempo span { font-weight: 600; color: var(--encre-douce); font-size: 0.95rem; }
-#temps { display: flex; gap: 0.7rem; justify-content: center; min-height: 2.6rem; }
-#temps i { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 3px solid rgba(22, 19, 15, 0.45); transition: background-color 0.06s; }
-#temps i.premier { border-color: var(--encre); }
-#temps i.actif { background: var(--encre); border-color: var(--encre); }
+.temps { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; --par-ligne: 4; }
+.temps button {
+  --d: min(3.2rem, calc((100% - (var(--par-ligne) - 1) * 0.5rem) / var(--par-ligne)));
+  width: var(--d); min-height: 0; aspect-ratio: 1; padding: 0; border-radius: 50%;
+  background: transparent; color: var(--encre); font-weight: 800; font-size: 0.95rem;
+  box-shadow: inset 0 0 0 3px var(--encre); transition: transform 0.08s, background-color 0.08s;
+}
+.temps button[data-niveau='0'] { box-shadow: inset 0 0 0 3px rgba(22, 19, 15, 0.35); color: rgba(22, 19, 15, 0.55); text-decoration: line-through; }
+.temps button[data-niveau='1'] { box-shadow: inset 0 0 0 3px rgba(22, 19, 15, 0.6); transform: scale(0.82); }
+.temps button[data-niveau='2'] { background: rgba(22, 19, 15, 0.22); transform: scale(0.92); }
+.temps button[data-niveau='3'] { background: var(--encre); color: var(--blanc); }
+.temps button.actif { background: var(--blanc); color: var(--encre); box-shadow: inset 0 0 0 3px var(--encre), 0 0 0 3px var(--encre); transform: scale(1.12); }
+
+.interrupteur { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 600; cursor: pointer; }
+.interrupteur input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 3.4rem; height: 2rem; margin: 0; border-radius: var(--rond); background: rgba(255, 255, 255, 0.6); cursor: pointer; transition: background-color 0.2s; }
+.interrupteur input::after { content: ''; position: absolute; top: 0.25rem; left: 0.25rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--encre); transition: transform 0.2s, background-color 0.2s; }
+.interrupteur input:checked { background: var(--encre); }
+.interrupteur input:checked::after { transform: translateX(1.4rem); background: var(--blanc); }
+.interrupteur input:disabled { opacity: 0.45; cursor: default; }
+#flash-ecran { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 30; }
 
 /* ---------- Accordeur ---------- */
 .note { text-align: center; font-family: var(--affichage); font-weight: 800; font-size: clamp(6rem, 30vw, 8.5rem); line-height: 1; letter-spacing: -0.04em; min-height: 1em; }
@@ -216,5 +232,5 @@ noscript p { text-align: center; font-weight: 700; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body, .outils button[aria-selected='true'], .aiguille, .meter-barre, #temps i, .mode-emploi summary::after { transition: none; }
+  body, .outils button[aria-selected='true'], .aiguille, .meter-barre, .temps button, .interrupteur input, .interrupteur input::after, .mode-emploi summary::after { transition: none; }
 }

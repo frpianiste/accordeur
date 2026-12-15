@@ -15,6 +15,7 @@
   <title>Accordeur : métronome, guitare, voix, percussions</title>
 </head>
 <body data-outil="metro">
+  <div id="flash-ecran" aria-hidden="true"></div>
   <div class="app">
     <aside class="lateral">
       <header class="marque">
@@ -65,28 +66,52 @@
           <div class="instrument">
             <div class="tempo">
               <button id="moins" aria-label="Ralentir de 1">−</button>
-              <div><output id="bpm">100</output><span>pulsations par minute</span></div>
+              <div><output id="bpm">100</output><span>clics par minute</span></div>
               <button id="plus" aria-label="Accélérer de 1">+</button>
             </div>
             <input id="curseur" type="range" min="30" max="240" value="100" aria-label="Tempo" />
+            <div id="temps" class="temps" role="group" aria-label="Accents de la mesure : appuie sur un temps pour changer sa force"></div>
+            <button id="jouer" class="jouer">Démarrer</button>
+            <button id="tap" class="secondaire">Tap tempo</button>
             <label class="champ">Mesure
               <select id="mesure">
-                <option value="2">2/4</option>
-                <option value="3">3/4</option>
-                <option value="4" selected>4/4</option>
-                <option value="6">6/8</option>
+                <optgroup label="Clic = noire">
+                  <option value="2/4">2/4</option>
+                  <option value="3/4">3/4</option>
+                  <option value="4/4" selected>4/4</option>
+                  <option value="5/4">5/4</option>
+                  <option value="7/4">7/4</option>
+                </optgroup>
+                <optgroup label="Clic = croche">
+                  <option value="3/8">3/8</option>
+                  <option value="5/8">5/8</option>
+                  <option value="6/8">6/8</option>
+                  <option value="7/8">7/8</option>
+                  <option value="9/8">9/8</option>
+                  <option value="12/8">12/8</option>
+                </optgroup>
               </select>
             </label>
-            <div id="temps" aria-hidden="true"></div>
-            <button id="jouer" class="jouer">Démarrer</button>
+            <label class="champ">Division
+              <select id="division">
+                <option value="1" selected>Aucune</option>
+                <option value="2">2 par temps</option>
+                <option value="3">3 par temps (triolets)</option>
+                <option value="4">4 par temps</option>
+              </select>
+            </label>
+            <label class="interrupteur"><span>Flash visuel</span><input id="flash" type="checkbox" /></label>
+            <p id="flash-note" class="remarque">Au-dessus de 180 BPM, le flash marque seulement le premier temps.</p>
           </div>
           <details class="mode-emploi">
             <summary>Comment ça marche</summary>
             <ol>
-              <li>Règle le tempo avec − et +, ou fais glisser le curseur.</li>
-              <li>Choisis la mesure : 2/4, 3/4, 4/4 ou 6/8.</li>
-              <li>Appuie sur Démarrer. Le premier temps sonne plus fort que les autres.</li>
+              <li>Règle le tempo avec − et +, avec le curseur, ou avec Tap tempo : tape plusieurs fois au rythme voulu.</li>
+              <li>Choisis la mesure, puis la division si tu veux des clics plus légers entre les temps.</li>
+              <li>Appuie sur un temps pour changer sa force : faible, moyen, fort, puis muet.</li>
+              <li>Appuie sur Démarrer. Active le flash pour voir le rythme.</li>
             </ol>
+            <p class="remarque">Dans les mesures en croches, chaque clic est une croche. Pour un 6/8 où la noire pointée vaut 60 par minute, règle le tempo à 180.</p>
           </details>
         </div>
       </section>

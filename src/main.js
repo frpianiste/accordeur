@@ -2,6 +2,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/figtree';
 import './style.css';
 import { Metronome } from './metronome.js';
+import { NOMS_NIVEAUX, niveauxParDefaut, niveauSuivant, ajouterTap, tempoDepuisTaps, flashAutorise } from './rythme.js';
 import { Accordeur, CORDES } from './accordeur.js';
 import { Tonalite, nomDepuisMidi } from './tonalite.js';
 import { Voix } from './voix.js';
@@ -85,20 +86,41 @@ $('mode-tonal').onclick = () => afficherModeVoix('tonal');
 $('mode-enreg').onclick = () => afficherModeVoix('enreg');
 
 /* ---------- Métronome ---------- */
-const affichage = $('bpm'), curseur = $('curseur'), mesure = $('mesure');
-const temps = $('temps'), jouer = $('jouer');
+const affichage = $('bpm'), curseur = $('curseur'), mesure = $('mesure'), division = $('division');
+const temps = $('temps'), jouer = $('jouer'), tap = $('tap');
+const flashCase = $('flash'), flashEcran = $('flash-ecran'), flashNote = $('flash-note');
 
-const metro = new Metronome((b) => {
+// Petit éclair blanc sur tout l'écran ; plus fort sur un temps fort
+const FORCE_FLASH = [0.15, 0.2, 0.3, 0.45];
+function eclair(niveau) {
+  flashEcran.animate?.([{ opacity: FORCE_FLASH[niveau] }, { opacity: 0 }], { duration: 180, easing: 'ease-out' });
+}
+
+const metro = new Metronome((b, niveau) => {
   [...temps.children].forEach((p, i) => p.classList.toggle('actif', i === b));
+  if (flashCase.checked && flashAutorise(metro.bpm, b)) eclair(niveau);
 });
 
+const libelleTemps = (i) => `Temps ${i + 1} : ${NOMS_NIVEAUX[metro.niveaux[i]]}`;
+
+// Un bouton par temps : on appuie dessus pour changer sa force
 function dessinerTemps() {
   temps.innerHTML = '';
-  for (let i = 0; i < metro.beats; i++) {
-    const p = document.createElement('i');
-    if (i === 0) p.className = 'premier';
+  const n = metro.niveaux.length;
+  temps.style.setProperty('--par-ligne', n > 8 ? Math.ceil(n / 2) : n);
+  metro.niveaux.forEach((niveau, i) => {
+    const p = document.createElement('button');
+    p.type = 'button';
+    p.textContent = i + 1;
+    p.dataset.niveau = niveau;
+    p.setAttribute('aria-label', libelleTemps(i));
+    p.onclick = () => {
+      metro.niveaux[i] = niveauSuivant(metro.niveaux[i]);
+      p.dataset.niveau = metro.niveaux[i];
+      p.setAttribute('aria-label', libelleTemps(i));
+    };
     temps.appendChild(p);
-  }
+  });
 }
 
 function regler(bpm) {
@@ -117,7 +139,21 @@ function arreterMetronome() {
 $('moins').onclick = () => regler(metro.bpm - 1);
 $('plus').onclick = () => regler(metro.bpm + 1);
 curseur.oninput = () => regler(Number(curseur.value));
-mesure.onchange = () => { metro.beats = Number(mesure.value); dessinerTemps(); };
+mesure.onchange = () => { metro.niveaux = niveauxParDefaut(mesure.value); dessinerTemps(); };
+division.onchange = () => { metro.division = Number(division.value); };
+
+let taps = [];
+tap.onclick = () => {
+  taps = ajouterTap(taps, performance.now());
+  const bpm = tempoDepuisTaps(taps);
+  if (bpm) regler(bpm);
+};
+
+// Flash : désactivé si l'appareil demande moins d'animations
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  flashCase.disabled = true;
+  flashNote.textContent = "Flash désactivé : ton appareil demande moins d'animations.";
+}
 
 jouer.onclick = () => {
   if (metro.running) return arreterMetronome();
