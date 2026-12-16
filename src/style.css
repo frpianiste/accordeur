@@ -76,7 +76,7 @@ main { order: 2; padding: 0.5rem 0 1.5rem; }
 .instrument { display: grid; gap: 1.25rem; align-content: start; }
 section { display: grid; gap: 0; }
 #vue-voix { gap: 0; }
-#vue-voix .segments { margin-bottom: 1.25rem; }
+#vue-voix .segments, #vue-accord .segments { margin-bottom: 1.25rem; }
 
 /* ---------- Commandes ---------- */
 button, select { min-height: 3rem; border: none; border-radius: var(--rond); background: var(--blanc); font-weight: 700; }
@@ -126,13 +126,14 @@ input[type='range'] { width: 100%; accent-color: var(--encre); height: 2rem; }
 
 /* ---------- Accordeur ---------- */
 .note { text-align: center; font-family: var(--affichage); font-weight: 800; font-size: clamp(6rem, 30vw, 8.5rem); line-height: 1; letter-spacing: -0.04em; min-height: 1em; }
+.note small { font-size: 0.32em; font-weight: 700; letter-spacing: 0; margin-left: 0.08em; vertical-align: baseline; }
 .etat { text-align: center; font-weight: 600; color: var(--encre-douce); min-height: 1.4rem; }
 .etat.juste { color: var(--encre); font-weight: 800; }
 .jauge { position: relative; height: 3.4rem; background: var(--encre); border-radius: var(--rond); overflow: hidden; }
 .jauge .milieu { position: absolute; left: 50%; top: 0.5rem; bottom: 0.5rem; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, 0.35); }
 .aiguille { position: absolute; top: 0.5rem; bottom: 0.5rem; width: 0.8rem; margin-left: -0.4rem; left: 50%; border-radius: var(--rond); background: var(--blanc); transition: left 0.08s linear, background-color 0.15s; }
 .aiguille.juste { background: var(--scene); }
-.cordes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem; }
+.cordes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 6), 1fr); gap: 0.4rem; }
 .cordes li { text-align: center; padding: 0.75rem 0; border-radius: 0.9rem; background: rgba(255, 255, 255, 0.55); font-weight: 700; }
 .cordes li.actif { background: var(--encre); color: var(--blanc); }
 
@@ -223,7 +224,7 @@ noscript p { text-align: center; font-weight: 700; }
   .volet { grid-template-columns: minmax(0, 1fr) 21rem; gap: 3rem; align-items: start; }
   .instrument { max-width: 36rem; }
   .mode-emploi { position: sticky; top: 2rem; padding: 0.5rem 1.5rem; }
-  #vue-voix .segments { max-width: min(36rem, calc(100% - 24rem)); margin-bottom: 2rem; }
+  #vue-voix .segments, #vue-accord .segments { max-width: min(36rem, calc(100% - 24rem)); margin-bottom: 2rem; }
   .tempo output { font-size: 8.5rem; }
   .note { font-size: 9rem; }
   .segments button { font-size: 0.95rem; }

@@ -1,4 +1,5 @@
 import { PitchDetector } from 'pitchy';
+import { midiDepuisFrequence, nomDepuisMidi } from './tonalite.js';
 
 // Guitare standard, de la corde la plus grave à la plus aiguë
 export const CORDES = [
@@ -17,9 +18,45 @@ export const cents = (f, cible) => 1200 * Math.log2(f / cible);
 export const cordeLaPlusProche = (freq) =>
   CORDES.reduce((a, b) => (Math.abs(cents(freq, a.freq)) < Math.abs(cents(freq, b.freq)) ? a : b));
 
+// Basse 4 cordes, de la plus grave à la plus aiguë (une octave sous la guitare)
+export const CORDES_BASSE = [
+  { nom: 'Mi', note: 'E1', freq: 41.2 },
+  { nom: 'La', note: 'A1', freq: 55.0 },
+  { nom: 'Ré', note: 'D2', freq: 73.42 },
+  { nom: 'Sol', note: 'G2', freq: 98.0 },
+];
+
+// Réglages de chaque accordeur :
+//  - cordes : les notes visées (null = chromatique : toutes les notes)
+//  - min / max : fréquences acceptées (Hz) ; fft : taille de l'écoute (plus grande = mieux pour les graves)
+//  - clarte : sûreté minimale de la détection ; replier : la basse est « repliée » sur l'octave,
+//    car le micro d'un téléphone confond souvent une note grave avec son octave au-dessus
+export const INSTRUMENTS = {
+  guitare: { nom: 'Guitare', cordes: CORDES, min: 65, max: 400, fft: 4096, clarte: 0.92, replier: false, consigne: 'Joue une corde de guitare' },
+  basse: { nom: 'Basse', cordes: CORDES_BASSE, min: 30, max: 260, fft: 8192, clarte: 0.9, replier: true, consigne: 'Joue une corde de basse' },
+  chromatique: { nom: 'Chromatique', cordes: null, min: 25, max: 2100, fft: 8192, clarte: 0.9, replier: false, consigne: 'Joue une note : piano, clavier, voix…' },
+};
+
+const replierSurOctave = (c) => ((((c + 600) % 1200) + 1200) % 1200) - 600;
+
+// À partir d'une fréquence : la corde visée (ou la note la plus proche) et l'écart en cents.
+// Renvoie { corde, note, octave, cents, freq } ; corde vaut null en mode chromatique.
+export function resultatDepuisFrequence(instrument, freq) {
+  const inst = INSTRUMENTS[instrument];
+  if (!inst.cordes) {
+    const midi = midiDepuisFrequence(freq);
+    const proche = Math.round(midi);
+    return { corde: null, note: nomDepuisMidi(proche), octave: Math.floor(proche / 12) - 1, cents: 100 * (midi - proche), freq };
+  }
+  const ecart = (c) => (inst.replier ? replierSurOctave(cents(freq, c.freq)) : cents(freq, c.freq));
+  const corde = inst.cordes.reduce((a, b) => (Math.abs(ecart(a)) < Math.abs(ecart(b)) ? a : b));
+  return { corde, note: corde.nom.split(' ')[0], octave: null, cents: ecart(corde), freq };
+}
+
 export class Accordeur {
-  constructor(onResultat) {
-    this.onResultat = onResultat; // reçoit { corde, cents, freq } ou null
+  constructor(onResultat, instrument = 'guitare') {
+    this.onResultat = onResultat; // reçoit { corde, note, octave, cents, freq } ou null
+    this.instrument = instrument;
     this.actif = false;
   }
 
@@ -43,7 +80,7 @@ export class Accordeur {
     await reprise;
     const source = this.ctx.createMediaStreamSource(this.flux);
     this.analyseur = this.ctx.createAnalyser();
-    this.analyseur.fftSize = 4096;
+    this.analyseur.fftSize = INSTRUMENTS[this.instrument].fft;
     source.connect(this.analyseur);
     this.tampon = new Float32Array(this.analyseur.fftSize);
     this.octets = new Uint8Array(this.analyseur.fftSize);
@@ -71,11 +108,10 @@ export class Accordeur {
     }
     const [freq, clarte] = this.detecteur.findPitch(this.tampon, this.ctx.sampleRate);
     const maintenant = performance.now();
-    if (clarte > 0.92 && freq > 65 && freq < 400) {
-      // On cherche la corde la plus proche (en cents)
-      const corde = cordeLaPlusProche(freq);
+    const inst = INSTRUMENTS[this.instrument];
+    if (clarte > inst.clarte && freq > inst.min && freq < inst.max) {
       this.derniere = maintenant;
-      this.onResultat({ corde, cents: cents(freq, corde.freq), freq });
+      this.onResultat(resultatDepuisFrequence(this.instrument, freq));
     } else if (maintenant - this.derniere > 600) {
       this.onResultat(null); // plus de son clair depuis un moment
     }

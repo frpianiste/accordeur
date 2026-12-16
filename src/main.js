@@ -3,7 +3,7 @@ import '@fontsource-variable/figtree';
 import './style.css';
 import { Metronome } from './metronome.js';
 import { NOMS_NIVEAUX, niveauxParDefaut, niveauSuivant, ajouterTap, tempoDepuisTaps, flashAutorise } from './rythme.js';
-import { Accordeur, CORDES } from './accordeur.js';
+import { Accordeur, INSTRUMENTS } from './accordeur.js';
 import { Tonalite, nomDepuisMidi } from './tonalite.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
@@ -164,22 +164,31 @@ jouer.onclick = () => {
 
 dessinerTemps();
 
-/* ---------- Accordeur ---------- */
+/* ---------- Accordeur : guitare, basse ou chromatique ---------- */
 const liste = $('cordes');
-CORDES.forEach((c) => {
-  const li = document.createElement('li');
-  li.textContent = c.nom.split(' ')[0]; // Mi, La, Ré, Sol, Si, Mi (en français)
-  li.title = c.nom;
-  liste.appendChild(li);
-});
-
 const noteEl = $('note'), etatEl = $('etat'), aiguille = $('aiguille'), micro = $('micro');
+let instrument = 'guitare';
+
+// Liste des cordes de l'instrument choisi (cachée en mode chromatique)
+function dessinerCordes() {
+  const cordes = INSTRUMENTS[instrument].cordes;
+  liste.innerHTML = '';
+  liste.hidden = !cordes;
+  (cordes || []).forEach((c) => {
+    const li = document.createElement('li');
+    li.textContent = c.nom.split(' ')[0]; // Mi, La, Ré, Sol, Si, Mi (en français)
+    li.title = `${c.nom} (${c.note})`;
+    liste.appendChild(li);
+  });
+  liste.style.setProperty('--n', (cordes || []).length || 1);
+}
 
 function montrer(r) {
-  [...liste.children].forEach((li, i) => li.classList.toggle('actif', !!r && CORDES[i] === r.corde));
+  const inst = INSTRUMENTS[instrument];
+  [...liste.children].forEach((li, i) => li.classList.toggle('actif', !!r && inst.cordes[i] === r.corde));
   if (!r) {
     noteEl.textContent = '–';
-    etatEl.textContent = 'Joue une corde de guitare';
+    etatEl.textContent = inst.consigne;
     etatEl.classList.remove('juste');
     aiguille.style.left = '50%';
     aiguille.classList.remove('juste');
@@ -187,14 +196,24 @@ function montrer(r) {
   }
   const c = Math.max(-50, Math.min(50, r.cents));
   const juste = Math.abs(r.cents) < 5;
-  noteEl.textContent = r.corde.nom.split(' ')[0];
-  etatEl.textContent = juste ? 'Accordée' : r.cents < 0 ? 'Trop bas : serre la corde' : 'Trop haut : desserre la corde';
+  noteEl.textContent = r.note;
+  if (r.octave !== null) { // chromatique : on montre aussi l'octave (La 4 = le La à 440 Hz)
+    const o = document.createElement('small');
+    o.textContent = r.octave;
+    noteEl.appendChild(o);
+  }
+  const ecart = `${r.cents > 0 ? '+' : r.cents < 0 ? '−' : ''}${Math.abs(Math.round(r.cents))} cents`;
+  if (inst.cordes) {
+    etatEl.textContent = juste ? 'Accordée' : r.cents < 0 ? 'Trop bas : serre la corde' : 'Trop haut : desserre la corde';
+  } else {
+    etatEl.textContent = juste ? 'Juste' : `${r.cents < 0 ? 'Un peu bas' : 'Un peu haut'} (${ecart})`;
+  }
   etatEl.classList.toggle('juste', juste);
   aiguille.style.left = `${50 + c}%`;
   aiguille.classList.toggle('juste', juste);
 }
 
-const accordeur = new Accordeur(montrer);
+const accordeur = new Accordeur(montrer, instrument);
 
 function arreterAccordeur() {
   accordeur.arreter();
@@ -203,10 +222,9 @@ function arreterAccordeur() {
   micro.classList.remove('marche');
 }
 
-micro.onclick = async () => {
+async function demarrerAccordeur() {
   const erreur = $('erreur');
   erreur.hidden = true;
-  if (accordeur.actif) return arreterAccordeur();
   try {
     await accordeur.demarrer();
     micro.textContent = 'Arrêter le micro';
@@ -216,7 +234,25 @@ micro.onclick = async () => {
     erreur.textContent = `Micro impossible (${e.name} : ${e.message}). Vérifie l'autorisation du micro pour ce site, puis réessaie.`;
     erreur.hidden = false;
   }
-};
+}
+
+micro.onclick = () => (accordeur.actif ? arreterAccordeur() : demarrerAccordeur());
+
+// Changer d'instrument : si le micro écoute, on redémarre tout de suite (le toucher suffit, pas de nouvelle autorisation)
+async function changerInstrument(nom) {
+  if (nom === instrument) return;
+  const ecoutait = accordeur.actif;
+  if (ecoutait) arreterAccordeur();
+  instrument = nom;
+  accordeur.instrument = nom;
+  for (const n of Object.keys(INSTRUMENTS)) $('instr-' + n).setAttribute('aria-selected', n === nom);
+  dessinerCordes();
+  montrer(null);
+  if (ecoutait) await demarrerAccordeur();
+}
+for (const n of Object.keys(INSTRUMENTS)) $('instr-' + n).onclick = () => changerInstrument(n);
+dessinerCordes();
+montrer(null);
 
 /* ---------- Tonalité ---------- */
 const tonalite = new Tonalite();

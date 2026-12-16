@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { NOTES, midiDepuisFrequence, nomDepuisMidi, estimerTonalite, chromaDepuisSpectre } from '../src/tonalite.js';
-import { CORDES, cents, cordeLaPlusProche } from '../src/accordeur.js';
+import { CORDES, CORDES_BASSE, cents, cordeLaPlusProche, resultatDepuisFrequence } from '../src/accordeur.js';
 import { ecartCourt } from '../src/percussion.js';
 
 describe('Noms de notes', () => {
@@ -144,5 +144,42 @@ describe('Écart entre deux notes (percussions)', () => {
       expect(d).toBeGreaterThanOrEqual(-6);
       expect(d).toBeLessThanOrEqual(6);
     }
+  });
+});
+
+describe('Accordeurs par instrument', () => {
+  it('la basse a 4 cordes : Mi, La, Ré, Sol', () => {
+    expect(CORDES_BASSE.map((c) => c.nom.split(' ')[0])).toEqual(['Mi', 'La', 'Ré', 'Sol']);
+    expect(CORDES_BASSE.map((c) => c.freq)).toEqual([41.2, 55, 73.42, 98]);
+  });
+  it('basse : 41,2 Hz = Mi, juste', () => {
+    const r = resultatDepuisFrequence('basse', 41.2);
+    expect(r.corde.nom.split(' ')[0]).toBe('Mi');
+    expect(Math.abs(r.cents)).toBeLessThan(1);
+  });
+  it('basse : un Mi à l\'octave (82,41 Hz) est replié sur la corde Mi', () => {
+    const r = resultatDepuisFrequence('basse', 82.41);
+    expect(r.corde.nom.split(' ')[0]).toBe('Mi');
+    expect(Math.abs(r.cents)).toBeLessThan(1);
+  });
+  it('guitare : 82,41 Hz = Mi grave', () => {
+    expect(resultatDepuisFrequence('guitare', 82.41).corde.nom).toBe('Mi grave');
+  });
+  it('chromatique : 440 Hz = La 4, 0 cent', () => {
+    const r = resultatDepuisFrequence('chromatique', 440);
+    expect([r.note, r.octave]).toEqual(['La', 4]);
+    expect(Math.abs(r.cents)).toBeLessThan(1);
+  });
+  it('chromatique : 261,63 Hz = Do 4', () => {
+    const r = resultatDepuisFrequence('chromatique', 261.63);
+    expect([r.note, r.octave]).toEqual(['Do', 4]);
+  });
+  it('chromatique : 27,5 Hz = La 0 et 4186 Hz = Do 8', () => {
+    expect(resultatDepuisFrequence('chromatique', 27.5)).toMatchObject({ note: 'La', octave: 0 });
+    expect(resultatDepuisFrequence('chromatique', 4186)).toMatchObject({ note: 'Do', octave: 8 });
+  });
+  it('chromatique : 455 Hz est un peu bas par rapport au La, ~ -42 cents ou Si♭', () => {
+    const r = resultatDepuisFrequence('chromatique', 455);
+    expect(Math.abs(r.cents)).toBeLessThanOrEqual(50);
   });
 });

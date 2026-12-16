@@ -32,7 +32,7 @@
         <button role="tab" id="onglet-accord" aria-controls="vue-accord" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l3.2-6.2"/><path d="M12 8.5V6"/></svg>
           <span class="nom">Accordeur</span>
-          <span class="desc">Guitare, corde par corde</span>
+          <span class="desc">Guitare, basse, piano</span>
         </button>
         <button role="tab" id="onglet-voix" aria-controls="vue-voix" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>
@@ -120,8 +120,13 @@
       <section id="vue-accord" role="tabpanel" aria-labelledby="onglet-accord" hidden>
         <header class="tete">
           <h2>Accordeur</h2>
-          <p>Accorde ta guitare corde par corde.</p>
+          <p>Accorde ta guitare, ta basse, ou reconnais n'importe quelle note.</p>
         </header>
+        <nav role="tablist" aria-label="Instrument" class="segments">
+          <button role="tab" id="instr-guitare" aria-selected="true">Guitare</button>
+          <button role="tab" id="instr-basse" aria-selected="false">Basse</button>
+          <button role="tab" id="instr-chromatique" aria-selected="false">Chromatique</button>
+        </nav>
         <div class="volet">
           <div class="instrument">
             <p id="note" class="note" aria-live="polite">–</p>
@@ -137,10 +142,12 @@
           <details class="mode-emploi">
             <summary>Comment ça marche</summary>
             <ol>
+              <li>Choisis l'instrument : guitare, basse, ou chromatique pour un piano, un clavier ou la voix.</li>
               <li>Appuie sur Activer le micro et autorise-le quand ton navigateur le demande.</li>
-              <li>Joue une seule corde à vide, laisse-la sonner.</li>
-              <li>Tourne la clé jusqu'à ce que l'aiguille soit au centre : la corde est juste.</li>
+              <li>Joue une seule corde ou une seule note, et laisse-la sonner.</li>
+              <li>Corde : tourne la clé jusqu'à ce que l'aiguille soit au centre. Chromatique : l'app affiche la note et l'écart avec la note juste.</li>
             </ol>
+            <p class="remarque">Basse : le micro d'un téléphone capte mal les notes très graves. Rapproche-le de l'ampli ou de la corde. Piano : l'écart te montre si une touche est basse ou haute, mais accorder un piano entier reste un travail de professionnel.</p>
           </details>
         </div>
       </section>
