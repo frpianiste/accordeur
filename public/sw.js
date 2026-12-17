@@ -1,6 +1,6 @@
 // Service worker : garde l'app en mémoire pour qu'elle s'ouvre sans réseau.
 // Pour forcer une mise à jour chez tout le monde, change le numéro de VERSION.
-const VERSION = 'accordeur-v7';
+const VERSION = 'accordeur-v8';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

@@ -4,7 +4,7 @@ import './style.css';
 import { Metronome } from './metronome.js';
 import { NOMS_NIVEAUX, niveauxParDefaut, niveauSuivant, ajouterTap, tempoDepuisTaps, flashAutorise } from './rythme.js';
 import { Accordeur, INSTRUMENTS } from './accordeur.js';
-import { Tonalite, nomDepuisMidi, NOTES } from './tonalite.js';
+import { Tonalite, nomDepuisMidi, NOTES, decalageDepuisDo, formaterDecalage } from './tonalite.js';
 import { EcouteAccords } from './accords.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
@@ -445,7 +445,7 @@ for (let k = -11; k <= 12; k++) {
   t.setAttribute('class', k === 0 ? 'num zero' : 'num');
   t.setAttribute('x', x); t.setAttribute('y', y);
   t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
-  t.textContent = k === 0 ? '00' : k === 12 ? '12' : k > 0 ? String(k) : '−' + -k;
+  t.textContent = k === 12 ? '12' : formaterDecalage(k).replace('+', '');
   $('graduations').appendChild(t);
 }
 // En bas, un seul « 12 » (+12 et −12 se rejoignent) : un petit − à gauche et + à droite le précisent
@@ -468,8 +468,6 @@ for (let k = -11; k <= 12; k++) {
 const nomNote = nomDepuisMidi;
 const cEtat = $('c-etat'), cNote = $('c-note'), cDec = $('c-decalage');
 const cEcouter = $('c-ecouter'), cErreur = $('c-erreur');
-let zero = null; // numéro de la note de départ (le 00)
-
 function poserAiguille(demiTons) {
   const d = Math.max(-12, Math.min(12, demiTons));
   $('aiguille-c').setAttribute('transform', `rotate(${d * 15} 150 150)`);
@@ -481,13 +479,11 @@ const cercle = new Voix((midi) => {
     cDec.textContent = '';
     return;
   }
-  if (zero === null) zero = Math.round(midi);
-  const ecart = midi - zero;
+  const ecart = decalageDepuisDo(midi);
   poserAiguille(ecart);
   cNote.textContent = nomNote(midi);
-  const n = Math.round(ecart);
-  cDec.textContent = n === 0 ? '00' : (n > 0 ? '+' : '−') + Math.abs(n);
-  cEtat.textContent = `00 = ${nomNote(zero)}`;
+  cDec.textContent = formaterDecalage(ecart);
+  cEtat.textContent = '00 = Do';
 });
 
 function arreterCercle() {
@@ -495,14 +491,6 @@ function arreterCercle() {
   cEcouter.textContent = 'Écouter';
   cEcouter.classList.remove('marche');
 }
-
-$('c-zero').onclick = () => {
-  zero = null;
-  poserAiguille(0);
-  cNote.textContent = '–';
-  cDec.textContent = '';
-  cEtat.textContent = 'Chante la note qui sera le 00';
-};
 
 cEcouter.onclick = async () => {
   cErreur.hidden = true;

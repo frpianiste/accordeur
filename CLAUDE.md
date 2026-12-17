@@ -36,6 +36,7 @@ Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 12. Métronome : 11 mesures (2/4 à 12/8, accents par groupes), tap tempo, flash visuel, subdivisions (×2, ×3, ×4), accent au choix par temps — fait
 13. Accordeurs par instrument : Guitare, Basse (4 cordes, notes repliées sur l'octave), Chromatique (piano, clavier, voix : note + octave + écart en cents) — fait
 14. Onglet Accords : reconnaît l'accord joué (27 types × 12 racines) et donne sa gamme + clavier qui s'allume — fait
+15. Voix > Note en direct : le 00 est toujours le Do du milieu (+01 = Do♯, −01 = Si…, ±12 = Do une octave plus haut/bas), écart écrit sur 2 chiffres — fait
 Plus tard : autres instruments (basse, ukulélé, violon), analyse plus poussée (notes les plus jouées, style de jeu), comptes, IA.
 
 ## Notes techniques

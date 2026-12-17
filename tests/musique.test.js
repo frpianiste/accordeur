@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NOTES, midiDepuisFrequence, nomDepuisMidi, estimerTonalite, chromaDepuisSpectre } from '../src/tonalite.js';
+import { NOTES, midiDepuisFrequence, nomDepuisMidi, estimerTonalite, chromaDepuisSpectre, decalageDepuisDo, formaterDecalage } from '../src/tonalite.js';
 import { CORDES, CORDES_BASSE, cents, cordeLaPlusProche, resultatDepuisFrequence } from '../src/accordeur.js';
 import { ecartCourt } from '../src/percussion.js';
 
@@ -181,5 +181,28 @@ describe('Accordeurs par instrument', () => {
   it('chromatique : 455 Hz est un peu bas par rapport au La, ~ -42 cents ou Si♭', () => {
     const r = resultatDepuisFrequence('chromatique', 455);
     expect(Math.abs(r.cents)).toBeLessThanOrEqual(50);
+  });
+});
+
+describe('Cadran de la Voix : 00 = Do', () => {
+  it('Do du milieu = 00, Do♯ = +01, Ré = +02', () => {
+    expect(formaterDecalage(decalageDepuisDo(60))).toBe('00');
+    expect(formaterDecalage(decalageDepuisDo(61))).toBe('+01');
+    expect(formaterDecalage(decalageDepuisDo(62))).toBe('+02');
+  });
+  it('Si = −01, Si♭ = −02', () => {
+    expect(formaterDecalage(decalageDepuisDo(59))).toBe('−01');
+    expect(formaterDecalage(decalageDepuisDo(58))).toBe('−02');
+  });
+  it('+12 = Do plus aigu, −12 = Do plus grave', () => {
+    expect(formaterDecalage(decalageDepuisDo(72))).toBe('+12');
+    expect(formaterDecalage(decalageDepuisDo(48))).toBe('−12');
+  });
+  it('les noms correspondent : 00 Do, +01 Do♯, +02 Ré, −01 Si, −02 Si♭', () => {
+    expect([60, 61, 62, 59, 58].map(nomDepuisMidi)).toEqual(['Do', 'Do♯', 'Ré', 'Si', 'Si♭']);
+  });
+  it('arrondit au demi-ton le plus proche', () => {
+    expect(formaterDecalage(0.4)).toBe('00');
+    expect(formaterDecalage(-2.6)).toBe('−03');
   });
 });

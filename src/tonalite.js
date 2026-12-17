@@ -7,6 +7,16 @@ export const midiDepuisFrequence = (freq) => 69 + 12 * Math.log2(freq / 440);
 // Nom français de la note la plus proche (sans l'octave)
 export const nomDepuisMidi = (midi) => NOTES[((Math.round(midi) % 12) + 12) % 12];
 
+// Cadran de la Voix : le 00 est toujours le Do du milieu (261 Hz). +01 = Do♯, +02 = Ré… −01 = Si, −02 = Si♭…
+// +12 = le Do une octave plus haut, −12 = le Do une octave plus bas.
+export const DO_CENTRAL = 60;
+export const decalageDepuisDo = (midi) => midi - DO_CENTRAL;
+// Écrit l'écart avec deux chiffres : 00, +01, +12, −03
+export function formaterDecalage(n) {
+  const r = Math.round(n);
+  return r === 0 ? '00' : (r > 0 ? '+' : '−') + String(Math.abs(r)).padStart(2, '0');
+}
+
 const MAJEUR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 const MINEUR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
