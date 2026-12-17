@@ -35,6 +35,7 @@ Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 11. Tests automatiques (Vitest) : calculs, analyse audio, cohérence HTML/JS ; lancés avant chaque mise en ligne — fait
 12. Métronome : 11 mesures (2/4 à 12/8, accents par groupes), tap tempo, flash visuel, subdivisions (×2, ×3, ×4), accent au choix par temps — fait
 13. Accordeurs par instrument : Guitare, Basse (4 cordes, notes repliées sur l'octave), Chromatique (piano, clavier, voix : note + octave + écart en cents) — fait
+14. Onglet Accords : reconnaît l'accord joué (27 types × 12 racines) et donne sa gamme + clavier qui s'allume — fait
 Plus tard : autres instruments (basse, ukulélé, violon), analyse plus poussée (notes les plus jouées, style de jeu), comptes, IA.
 
 ## Notes techniques
@@ -48,3 +49,4 @@ Plus tard : autres instruments (basse, ukulélé, violon), analyse plus poussée
 - Métronome : les règles (mesures, accents par défaut, tap tempo, flash) sont dans `src/rythme.js`, le son dans `src/metronome.js`. Dans les mesures en /8, un clic = une croche. Le flash ne marque que le premier temps au-dessus de 180 BPM (limite de flashs par seconde) et se désactive si l'appareil demande moins d'animations. Ajouter une mesure : la mettre dans `MESURES` ET dans la liste `<select id="mesure">` (un test vérifie que les deux sont identiques).
 
 - Accordeurs : `INSTRUMENTS` dans `src/accordeur.js` (cordes, plage de Hz, taille FFT, seuil de clarté). Ajouter un instrument = une entrée là + un bouton `instr-…` dans le HTML. Le calcul est dans `resultatDepuisFrequence` (testé). Basse : un micro de téléphone confond les graves avec leur octave, donc l'écart est replié sur l'octave.
+- Accords : tout le calcul est dans `src/accords.js` (`TYPES`, `GAMMES`, `reconnaitre`, `chromaAccord`), testé sans micro avec des sons fabriqués (`tests/accords.test.js`, avec harmoniques et bruit). On compare les 12 notes entendues au son *réel* de chaque accord (harmoniques comprises : une note de Do fait aussi sonner un peu Sol et Mi), et la note la plus grave départage les accords jumeaux (Do 6 / La m7). Ajouter un type d'accord = une ligne dans `TYPES` (sa gamme doit exister dans `GAMMES`, un test le vérifie). L'analyseur est réglé de -100 à -20 dB pour ne pas saturer. Les noms de notes suivent l'orthographe musicale (La majeur : Do♯, pas Ré♭). Pas encore testé avec de vrais instruments : à vérifier à l'oreille.

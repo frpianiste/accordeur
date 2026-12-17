@@ -22,7 +22,7 @@ describe('Page HTML', () => {
   });
 
   it('a un onglet et un panneau pour chaque outil', () => {
-    for (const o of ['metro', 'accord', 'voix', 'percu']) {
+    for (const o of ['metro', 'accord', 'accords', 'voix', 'percu']) {
       expect(idsHtml.has('onglet-' + o)).toBe(true);
       expect(idsHtml.has('vue-' + o)).toBe(true);
     }

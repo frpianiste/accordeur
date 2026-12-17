@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#FF6F59" />
-  <meta name="description" content="Accordeur gratuit : métronome, accordeur de guitare, voix (note en direct, tonalité) et percussions. Fonctionne sur téléphone, même sans réseau." />
+  <meta name="description" content="Accordeur gratuit : métronome, accordeurs guitare, basse et piano, reconnaissance d'accords et de gammes, voix et percussions. Fonctionne sur téléphone, même sans réseau." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Accordeur" />
@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="favicon.png" />
-  <title>Accordeur : métronome, guitare, voix, percussions</title>
+  <title>Accordeur : métronome, accordeurs, accords, voix, percussions</title>
 </head>
 <body data-outil="metro">
   <div id="flash-ecran" aria-hidden="true"></div>
@@ -33,6 +33,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l3.2-6.2"/><path d="M12 8.5V6"/></svg>
           <span class="nom">Accordeur</span>
           <span class="desc">Guitare, basse, piano</span>
+        </button>
+        <button role="tab" id="onglet-accords" aria-controls="vue-accords" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M9 14v5M15 14v5M9 5v9M15 5v9"/></svg>
+          <span class="nom">Accords</span>
+          <span class="desc">Reconnaît l'accord et sa gamme</span>
         </button>
         <button role="tab" id="onglet-voix" aria-controls="vue-voix" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>
@@ -148,6 +153,40 @@
               <li>Corde : tourne la clé jusqu'à ce que l'aiguille soit au centre. Chromatique : l'app affiche la note et l'écart avec la note juste.</li>
             </ol>
             <p class="remarque">Basse : le micro d'un téléphone capte mal les notes très graves. Rapproche-le de l'ampli ou de la corde. Piano : l'écart te montre si une touche est basse ou haute, mais accorder un piano entier reste un travail de professionnel.</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- ===== Accords ===== -->
+      <section id="vue-accords" role="tabpanel" aria-labelledby="onglet-accords" hidden>
+        <header class="tete">
+          <h2>Accords</h2>
+          <p>Joue un accord : l'app le reconnaît et te donne sa gamme.</p>
+        </header>
+        <div class="volet">
+          <div class="instrument">
+            <p id="acc-nom" class="accord-nom" aria-live="polite">–</p>
+            <p id="acc-libelle" class="etat" aria-live="polite">Appuie sur le bouton, puis joue un accord</p>
+            <p id="acc-autres" class="remarque-accord" hidden></p>
+            <button id="acc-micro" class="jouer">Activer le micro</button>
+            <p id="acc-erreur" class="erreur" role="alert" hidden></p>
+            <div id="gamme-bloc" class="bloc-gamme" hidden>
+              <h3 id="gamme-titre">Gamme</h3>
+              <div id="gamme-choix" class="gamme-choix" role="group" aria-label="Choix de la gamme"></div>
+              <ol id="gamme-notes" class="gamme-notes" aria-label="Notes de la gamme"></ol>
+            </div>
+            <div id="clavier" class="clavier" aria-hidden="true"></div>
+            <p id="clavier-legende" class="legende" hidden><span class="pastille accord"></span> notes de l'accord <span class="pastille gamme"></span> autres notes de la gamme</p>
+          </div>
+          <details class="mode-emploi">
+            <summary>Comment ça marche</summary>
+            <ol>
+              <li>Appuie sur Activer le micro et autorise-le quand ton navigateur le demande.</li>
+              <li>Joue un accord au piano, au clavier ou à la guitare, et laisse-le sonner une seconde ou deux.</li>
+              <li>Le nom de l'accord s'affiche, avec ses notes. Si deux noms sont possibles, le deuxième est indiqué dessous.</li>
+              <li>Plus bas, tu vois la gamme qui va avec : les notes que tu peux jouer par-dessus. Touche l'autre gamme pour la voir aussi.</li>
+            </ol>
+            <p class="remarque">Le micro entend les notes, pas ce que tu pensais jouer : un accord joué avec une seule note de moins peut changer de nom. Pour savoir si c'est Do 6 ou La m7 (mêmes notes), l'app regarde la note la plus grave. Une seule note ne fait pas un accord : joue-en au moins deux.</p>
           </details>
         </div>
       </section>
@@ -309,7 +348,7 @@
         </article>
         <article id="info-apropos" hidden>
           <h2>À propos</h2>
-          <p>Accordeur est une application gratuite créée par Imperators (Gabon) : métronome, accordeur de guitare, voix et percussions.</p>
+          <p>Accordeur est une application gratuite créée par Imperators (Gabon) : métronome, accordeurs (guitare, basse, piano), accords et gammes, voix et percussions.</p>
           <p>Elle est fournie telle quelle, sans garantie. Les notes détectées sont une aide : fie-toi aussi à ton oreille.</p>
           <p>Construite avec HTML, CSS et JavaScript, Vite, la Web Audio API et la bibliothèque Pitchy (détection de hauteur de note). Polices : Bricolage Grotesque et Figtree. Code : <a href="https://github.com/frpianiste/accordeur">github.com/frpianiste/accordeur</a>. Tous droits réservés.</p>
         </article>

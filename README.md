@@ -1,6 +1,6 @@
 # Accordeur
 
-Petite application web gratuite, en français : **métronome**, **accordeur de guitare**, **voix** (note en direct + tonalité d'un morceau) et **percussions**, avec un enregistrement d'1 minute (tonalité + tempo) (caisse claire, toms, avec 2 peaux).
+Petite application web gratuite, en français : **métronome**, **accordeurs** (guitare, basse, chromatique), **accords** (reconnaît l'accord joué et sa gamme), **voix** (note en direct + tonalité d'un morceau) et **percussions**, avec un enregistrement d'1 minute (tonalité + tempo) (caisse claire, toms, avec 2 peaux).
 
 Site : https://frpianiste.github.io/accordeur/
 
@@ -19,7 +19,7 @@ Chaque push sur `main` lance d'abord les tests, puis redéploie le site (GitHub 
 ## Organisation du code
 - `index.html` : la structure des 4 onglets
 - `src/main.js` : branche les boutons et l'affichage
-- `src/metronome.js`, `accordeur.js`, `voix.js`, `tonalite.js`, `percussion.js` : une fonction chacun
+- `src/metronome.js`, `accordeur.js`, `accords.js`, `voix.js`, `tonalite.js`, `percussion.js` : une fonction chacun
 - `tests/` : les tests automatiques (calculs de notes, tonalité, BPM, WAV, et cohérence HTML/JS)
 - `public/` : icônes, `manifest.webmanifest` (identité de l'app) et `sw.js` (mode hors ligne)
 

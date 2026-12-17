@@ -4,7 +4,8 @@ import './style.css';
 import { Metronome } from './metronome.js';
 import { NOMS_NIVEAUX, niveauxParDefaut, niveauSuivant, ajouterTap, tempoDepuisTaps, flashAutorise } from './rythme.js';
 import { Accordeur, INSTRUMENTS } from './accordeur.js';
-import { Tonalite, nomDepuisMidi } from './tonalite.js';
+import { Tonalite, nomDepuisMidi, NOTES } from './tonalite.js';
+import { EcouteAccords } from './accords.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
 import { Enregistreur } from './enregistreur.js';
@@ -15,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------- Onglets ---------- */
 let dernierOnglet = 'metro';
 function afficher(nom) {
-  for (const v of ['metro', 'accord', 'voix', 'percu']) {
+  for (const v of ['metro', 'accord', 'accords', 'voix', 'percu']) {
     $('vue-' + v).hidden = v !== nom;
     $('onglet-' + v).setAttribute('aria-selected', v === nom);
   }
@@ -24,18 +25,20 @@ function afficher(nom) {
   dernierOnglet = nom;
   if (nom !== 'metro') arreterMetronome();
   if (nom !== 'accord') arreterAccordeur();
+  if (nom !== 'accords') arreterAccords();
   if (nom !== 'voix') { arreterTonalite(); arreterCercle(); arreterEnreg(); }
   if (nom !== 'percu') arreterPercussion();
 }
 $('onglet-metro').onclick = () => afficher('metro');
 $('onglet-accord').onclick = () => afficher('accord');
+$('onglet-accords').onclick = () => afficher('accords');
 $('onglet-voix').onclick = () => afficher('voix');
 $('onglet-percu').onclick = () => afficher('percu');
 
 /* ---------- Pages d'information (confidentialité, contact, à propos) ---------- */
 function afficherInfo(nom) {
-  for (const v of ['metro', 'accord', 'voix', 'percu']) $('vue-' + v).hidden = true;
-  arreterMetronome(); arreterAccordeur(); arreterTonalite(); arreterCercle(); arreterEnreg(); arreterPercussion();
+  for (const v of ['metro', 'accord', 'accords', 'voix', 'percu']) $('vue-' + v).hidden = true;
+  arreterMetronome(); arreterAccordeur(); arreterAccords(); arreterTonalite(); arreterCercle(); arreterEnreg(); arreterPercussion();
   $('vue-infos').hidden = false;
   document.body.dataset.outil = 'infos';
   for (const a of document.querySelectorAll('#vue-infos article')) a.hidden = a.id !== 'info-' + nom;
@@ -253,6 +256,114 @@ async function changerInstrument(nom) {
 for (const n of Object.keys(INSTRUMENTS)) $('instr-' + n).onclick = () => changerInstrument(n);
 dessinerCordes();
 montrer(null);
+
+/* ---------- Accords : reconnaît l'accord joué et donne sa gamme ---------- */
+const accNom = $('acc-nom'), accLib = $('acc-libelle'), accAutres = $('acc-autres');
+const gammeBloc = $('gamme-bloc'), gammeChoix = $('gamme-choix'), gammeTitre = $('gamme-titre'), gammeNotes = $('gamme-notes');
+const clavier = $('clavier'), legende = $('clavier-legende'), accMicro = $('acc-micro');
+const MSG_ACCORD = 'Joue un accord (au moins deux notes ensemble)';
+let accordActuel = null, gammeChoisie = 0;
+
+// Clavier de piano sur 2 octaves, dessiné une fois ; les touches s'allument selon l'accord et la gamme
+const BLANCHES = [0, 2, 4, 5, 7, 9, 11];
+const NB_BLANCHES = 14;
+for (let i = 0; i < NB_BLANCHES; i++) {
+  const t = document.createElement('span');
+  t.className = 'touche blanche';
+  t.dataset.pc = BLANCHES[i % 7];
+  clavier.appendChild(t);
+}
+for (let i = 0; i < NB_BLANCHES - 1; i++) {
+  if (![0, 1, 3, 4, 5].includes(i % 7)) continue;
+  const t = document.createElement('span');
+  t.className = 'touche noire';
+  t.dataset.pc = BLANCHES[i % 7] + 1;
+  t.style.left = `${((i + 1) / NB_BLANCHES) * 100}%`;
+  clavier.appendChild(t);
+}
+function allumerClavier(accordPcs, gammePcs) {
+  for (const t of clavier.children) {
+    const pc = Number(t.dataset.pc);
+    t.classList.toggle('accord', accordPcs.includes(pc));
+    t.classList.toggle('gamme', !accordPcs.includes(pc) && gammePcs.includes(pc));
+  }
+}
+
+function montrerGamme() {
+  const g = accordActuel.gammes[gammeChoisie];
+  gammeTitre.textContent = `Gamme : ${g.nom}`;
+  gammeNotes.replaceChildren(...g.notes.map((n, k) => {
+    const li = document.createElement('li');
+    li.textContent = n;
+    if (accordActuel.notes.includes(n)) li.classList.add('dans-accord');
+    if (k === 0) li.classList.add('tonique');
+    return li;
+  }));
+  [...gammeChoix.children].forEach((b, k) => b.setAttribute('aria-pressed', k === gammeChoisie));
+  allumerClavier(accordActuel.pcs, g.pcs);
+}
+
+function montrerAccord(res, silence) {
+  accordActuel = null;
+  accAutres.hidden = true;
+  gammeBloc.hidden = legende.hidden = true;
+  allumerClavier([], []);
+  accNom.classList.remove('long');
+  if (silence || !res || res.sorte === 'rien') {
+    accNom.textContent = '–';
+    accLib.textContent = silence || !res ? MSG_ACCORD : "Pas d'accord reconnu. Joue plus fort ou rapproche le micro.";
+    return;
+  }
+  if (res.sorte === 'note') {
+    accNom.textContent = NOTES[res.note];
+    accLib.textContent = 'Une seule note. Joue au moins deux notes ensemble pour avoir un accord.';
+    return;
+  }
+  accordActuel = res;
+  gammeChoisie = 0;
+  accNom.textContent = res.nom;
+  accNom.classList.toggle('long', res.nom.length > 6);
+  accLib.textContent = `${res.libelle} : ${res.notes.join(' – ')}`;
+  if (res.autres.length) {
+    accAutres.textContent = 'Peut aussi s\'appeler : ' + res.autres.map((a) => a.nom).join(', ');
+    accAutres.hidden = false;
+  }
+  gammeChoix.replaceChildren(...res.gammes.map((g, k) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = g.nom;
+    b.onclick = () => { gammeChoisie = k; montrerGamme(); };
+    return b;
+  }));
+  gammeBloc.hidden = legende.hidden = false;
+  montrerGamme();
+}
+
+const ecouteAccords = new EcouteAccords(montrerAccord);
+
+function arreterAccords() {
+  ecouteAccords.arreter();
+  accMicro.textContent = 'Activer le micro';
+  accMicro.classList.remove('marche');
+}
+
+accMicro.onclick = async () => {
+  const erreur = $('acc-erreur');
+  erreur.hidden = true;
+  if (ecouteAccords.actif) return arreterAccords();
+  try {
+    await ecouteAccords.demarrer();
+    accMicro.textContent = 'Arrêter le micro';
+    accMicro.classList.add('marche');
+    accLib.textContent = MSG_ACCORD;
+  } catch (e) {
+    ecouteAccords.arreter();
+    erreur.textContent = `Micro impossible (${e.name} : ${e.message}). Vérifie l'autorisation du micro pour ce site, puis réessaie.`;
+    erreur.hidden = false;
+  }
+};
+montrerAccord(null, true);
+accLib.textContent = 'Appuie sur le bouton, puis joue un accord';
 
 /* ---------- Tonalité ---------- */
 const tonalite = new Tonalite();
