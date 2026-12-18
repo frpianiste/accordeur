@@ -17,6 +17,15 @@ export function formaterDecalage(n) {
   return r === 0 ? '00' : (r > 0 ? '+' : '−') + String(Math.abs(r)).padStart(2, '0');
 }
 
+// Transposition : de combien de demi-tons faut-il déplacer le Do pour arriver à cette tonique ?
+// Sol (7) = +07 en montant, ou −05 en descendant : on donne les deux, le pianiste prend le plus confortable.
+export function transpositionDepuisDo(tonique) {
+  const haut = ((tonique % 12) + 12) % 12;
+  if (haut === 0) return { haut: 0, bas: 0, texte: '00 (aucune transposition)' };
+  const bas = 12 - haut;
+  return { haut, bas, texte: `${formaterDecalage(haut)} ou ${formaterDecalage(-bas)}` };
+}
+
 const MAJEUR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 const MINEUR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
@@ -38,8 +47,8 @@ export function estimerTonalite(chroma) {
   const res = [];
   for (let t = 0; t < 12; t++) {
     const decale = Array.from({ length: 12 }, (_, i) => chroma[(i + t) % 12]);
-    res.push({ nom: `${NOTES[t]} majeur`, score: correlation(decale, MAJEUR) });
-    res.push({ nom: `${NOTES[t]} mineur`, score: correlation(decale, MINEUR) });
+    res.push({ nom: `${NOTES[t]} majeur`, tonique: t, score: correlation(decale, MAJEUR) });
+    res.push({ nom: `${NOTES[t]} mineur`, tonique: t, score: correlation(decale, MINEUR) });
   }
   return res.sort((a, b) => b.score - a.score);
 }

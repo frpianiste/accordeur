@@ -234,6 +234,7 @@
             <p id="tonalite" class="tonalite" aria-live="polite">–</p>
             <p id="tonal-etat" class="etat" aria-live="polite">Chante, joue ou mets de la musique près du micro</p>
             <progress id="progres" max="100" value="0" hidden></progress>
+            <p id="tonal-transpo" class="transpo" hidden></p>
             <p id="autres" class="autres" hidden></p>
             <button id="ecouter" class="jouer">Écouter 10 secondes</button>
             <p id="erreur-tonal" class="erreur" role="alert" hidden></p>
@@ -244,6 +245,7 @@
               <li>Appuie sur Écouter 10 secondes.</li>
               <li>Chante, joue ou mets le morceau près du micro pendant ces 10 secondes.</li>
               <li>La tonalité apparaît à la fin, avec deux autres possibilités si tu hésites.</li>
+              <li>En dessous, la transposition : de combien de demi-tons déplacer par rapport à Do. Sol, c'est +07 (ou −05 en descendant).</li>
             </ol>
           </details>
         </div>
@@ -254,6 +256,7 @@
               <div><span class="etiquette">Tonalité</span><output id="e-tonalite">–</output></div>
               <div><span class="etiquette">Tempo</span><output id="e-bpm">–</output></div>
             </div>
+            <p id="e-transpo" class="transpo" hidden></p>
             <p id="e-autres" class="autres" hidden></p>
             <p id="e-etat" class="etat" aria-live="polite">Appuie sur « Enregistrer », puis chante ou joue (1 minute maximum)</p>
             <progress id="e-progres" max="60" value="0" hidden></progress>

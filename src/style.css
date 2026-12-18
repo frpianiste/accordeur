@@ -221,6 +221,8 @@ noscript p { text-align: center; font-weight: 700; }
 .pastille.accord { background: var(--scene); box-shadow: inset 0 -0.35rem 0 var(--encre); }
 .pastille.gamme { background: color-mix(in srgb, var(--scene) 55%, white); margin-left: 0.4rem; }
 
+.transpo { text-align: center; font-weight: 800; background: var(--blanc); border-radius: var(--rond); padding: 0.6rem 1rem; justify-self: center; }
+
 @media (min-width: 60rem) {
   .app { max-width: none; padding: 0 0 0 19rem; display: block; }
   .lateral {

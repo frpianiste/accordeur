@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NOTES, midiDepuisFrequence, nomDepuisMidi, estimerTonalite, chromaDepuisSpectre, decalageDepuisDo, formaterDecalage } from '../src/tonalite.js';
+import { NOTES, midiDepuisFrequence, nomDepuisMidi, estimerTonalite, chromaDepuisSpectre, decalageDepuisDo, formaterDecalage, transpositionDepuisDo } from '../src/tonalite.js';
 import { CORDES, CORDES_BASSE, cents, cordeLaPlusProche, resultatDepuisFrequence } from '../src/accordeur.js';
 import { ecartCourt } from '../src/percussion.js';
 
@@ -204,5 +204,25 @@ describe('Cadran de la Voix : 00 = Do', () => {
   it('arrondit au demi-ton le plus proche', () => {
     expect(formaterDecalage(0.4)).toBe('00');
     expect(formaterDecalage(-2.6)).toBe('−03');
+  });
+});
+
+describe('Transposition depuis Do', () => {
+  it('Do = aucune transposition', () => expect(transpositionDepuisDo(0).haut).toBe(0));
+  it('Sol = +07 ou −05', () => expect(transpositionDepuisDo(7).texte).toBe('+07 ou −05'));
+  it('Ré = +02 ou −10', () => expect(transpositionDepuisDo(2).texte).toBe('+02 ou −10'));
+  it('Si = +11 ou −01', () => expect(transpositionDepuisDo(11).texte).toBe('+11 ou −01'));
+  it('monter de « haut » ou descendre de « bas » donne la même note', () => {
+    for (let t = 0; t < 12; t++) {
+      const r = transpositionDepuisDo(t);
+      expect(r.haut % 12).toBe(t);
+      expect((12 - r.bas) % 12).toBe(t);
+    }
+  });
+  it('le classement donne la tonique de chaque tonalité', () => {
+    const c = new Array(12).fill(0.01); [7, 11, 2].forEach((p) => (c[p] = 0.3));
+    const meilleur = estimerTonalite(c)[0];
+    expect(meilleur.nom).toBe('Sol majeur');
+    expect(meilleur.tonique).toBe(7);
   });
 });

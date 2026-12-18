@@ -37,6 +37,7 @@ Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 13. Accordeurs par instrument : Guitare, Basse (4 cordes, notes repliées sur l'octave), Chromatique (piano, clavier, voix : note + octave + écart en cents) — fait
 14. Onglet Accords : reconnaît l'accord joué (27 types × 12 racines) et donne sa gamme + clavier qui s'allume — fait
 15. Voix > Note en direct : le 00 est toujours le Do du milieu (+01 = Do♯, −01 = Si…, ±12 = Do une octave plus haut/bas), écart écrit sur 2 chiffres — fait
+16. Transposition : la tonalité trouvée (10 s ou enregistrement) affiche de combien de demi-tons la décaler depuis Do (ex. Sol = +07 ou −05) — fait
 Plus tard : autres instruments (basse, ukulélé, violon), analyse plus poussée (notes les plus jouées, style de jeu), comptes, IA.
 
 ## Notes techniques

@@ -4,7 +4,7 @@ import './style.css';
 import { Metronome } from './metronome.js';
 import { NOMS_NIVEAUX, niveauxParDefaut, niveauSuivant, ajouterTap, tempoDepuisTaps, flashAutorise } from './rythme.js';
 import { Accordeur, INSTRUMENTS } from './accordeur.js';
-import { Tonalite, nomDepuisMidi, NOTES, decalageDepuisDo, formaterDecalage } from './tonalite.js';
+import { Tonalite, nomDepuisMidi, NOTES, decalageDepuisDo, formaterDecalage, transpositionDepuisDo } from './tonalite.js';
 import { EcouteAccords } from './accords.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
@@ -368,6 +368,7 @@ accLib.textContent = 'Appuie sur le bouton, puis joue un accord';
 /* ---------- Tonalité ---------- */
 const tonalite = new Tonalite();
 const tonaliteEl = $('tonalite'), etatTonal = $('tonal-etat'), progres = $('progres');
+const tonalTranspo = $('tonal-transpo');
 const autres = $('autres'), ecouter = $('ecouter'), erreurTonal = $('erreur-tonal');
 const DUREE = 10;
 
@@ -388,6 +389,7 @@ ecouter.onclick = async () => {
   if (tonalite.actif) return arreterTonalite();
   tonaliteEl.textContent = '…';
   autres.hidden = true;
+  tonalTranspo.hidden = true;
   etatTonal.textContent = 'Écoute en cours : chante, joue ou mets la musique';
   progres.hidden = false;
   ecouter.textContent = 'Arrêter';
@@ -404,6 +406,8 @@ ecouter.onclick = async () => {
           return;
         }
         tonaliteEl.textContent = classement[0].nom;
+        tonalTranspo.textContent = 'Transposition depuis Do : ' + transpositionDepuisDo(classement[0].tonique).texte;
+        tonalTranspo.hidden = false;
         etatTonal.textContent = classement[0].score < 0.5
           ? 'Résultat incertain : essaie plus longtemps ou plus près.'
           : 'Tonalité la plus probable';
@@ -510,7 +514,7 @@ cEcouter.onclick = async () => {
 const enreg = new Enregistreur();
 const DUREE_MAX_ENREG = 60;
 const eBtn = $('e-enregistrer'), eEtat = $('e-etat'), eProg = $('e-progres'), eAudio = $('e-audio');
-const eTonal = $('e-tonalite'), eBpm = $('e-bpm'), eAutres = $('e-autres'), eRes = $('e-resultats');
+const eTranspo = $('e-transpo'), eTonal = $('e-tonalite'), eBpm = $('e-bpm'), eAutres = $('e-autres'), eRes = $('e-resultats');
 const eGarder = $('e-garder'), eSuppr = $('e-supprimer'), eErreur = $('e-erreur');
 let eUrl = null;
 
@@ -520,7 +524,7 @@ function effacerEnreg() {
   eUrl = null;
   eAudio.pause();
   eAudio.removeAttribute('src');
-  eAudio.hidden = eRes.hidden = eGarder.hidden = eSuppr.hidden = eAutres.hidden = eProg.hidden = eErreur.hidden = true;
+  eAudio.hidden = eRes.hidden = eGarder.hidden = eSuppr.hidden = eAutres.hidden = eTranspo.hidden = eProg.hidden = eErreur.hidden = true;
   eProg.value = 0;
   eBtn.disabled = false;
   eBtn.textContent = 'Enregistrer (1 min max)';
@@ -548,6 +552,8 @@ async function analyserEnreg(son, sr) {
   const tempo = estimerBPM(son, sr);
   eTonal.textContent = classement ? classement[0].nom : 'pas assez de son';
   if (classement) {
+    eTranspo.textContent = 'Transposition depuis Do : ' + transpositionDepuisDo(classement[0].tonique).texte;
+    eTranspo.hidden = false;
     eAutres.textContent = 'Autres possibilités : ' + classement[1].nom + ', ' + classement[2].nom;
     eAutres.hidden = false;
   }
