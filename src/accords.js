@@ -91,6 +91,58 @@ export function gammeDe(tonique, cle, type) {
   return { cle, nom: `${nomTonique} ${g.nom}`, tonique: nomTonique, notes, pcs: g.i.map((x) => (tonique + x) % 12) };
 }
 
+/* ---------- Tonalité choisie par l'utilisateur ---------- */
+
+// Les 24 tonalités proposées : { id: '0:majeur', tonique: 0, mode: 'majeur', nom: 'Do majeur' }
+export const CLES = ['majeur', 'mineur'].flatMap((mode) =>
+  Array.from({ length: 12 }, (_, t) => ({
+    id: `${t}:${mode}`,
+    tonique: t,
+    mode,
+    nom: `${(mode === 'mineur' ? NOTES_MIN : NOTES_MAJ)[t]} ${mode}`,
+  })),
+);
+export const cleDepuisId = (id) => CLES.find((c) => c.id === id) ?? null;
+
+// Notes de la tonalité (la 6e et la 7e du mineur peuvent être relevées : gamme harmonique et mélodique)
+const ECHELLE = { majeur: [0, 2, 4, 5, 7, 9, 11], mineur: [0, 2, 3, 5, 7, 8, 10] };
+const notesDeLaCle = (cle) => {
+  const base = ECHELLE[cle.mode].map((x) => (cle.tonique + x) % 12);
+  return cle.mode === 'mineur' ? [...base, (cle.tonique + 9) % 12, (cle.tonique + 11) % 12] : base;
+};
+// Poids de chaque degré : la tonique, la dominante et la sous-dominante reviennent le plus souvent
+const POIDS_DEGRE = { majeur: [0.04, 0.02, 0.01, 0.03, 0.03, 0.02, 0], mineur: [0.04, 0.01, 0.02, 0.03, 0.03, 0.02, 0.02] };
+const ROMAINS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+
+// Rend le degré de la racine dans la tonalité (0 à 6), ou -1 si la racine n'y est pas
+export const degreDe = (racine, cle) => ECHELLE[cle.mode].findIndex((x) => (cle.tonique + x) % 12 === racine);
+
+// Ajustement du score d'un accord selon la tonalité : un accord dont toutes les notes sont dans la tonalité
+// est favorisé, un accord avec des notes étrangères est un peu défavorisé (sans jamais être interdit).
+export function ajustementCle(racine, type, cle) {
+  if (!cle) return 0;
+  const dedans = new Set(notesDeLaCle(cle));
+  const dehors = type.i.filter((x) => !dedans.has((racine + x) % 12)).length;
+  let ajust = dehors === 0 ? 0.05 : -0.03 * Math.min(dehors, 3);
+  const d = degreDe(racine, cle);
+  if (d >= 0) ajust += POIDS_DEGRE[cle.mode][d];
+  return ajust;
+}
+
+// « IV », « vi », « vii° »… : majuscule si l'accord est majeur, minuscule s'il est mineur
+export function degreDansCle(racine, type, cle) {
+  if (!cle) return null;
+  const d = degreDe(racine, cle);
+  if (d < 0) return { hors: true, romain: null };
+  const dedans = new Set(notesDeLaCle(cle));
+  const horsCle = type.i.some((x) => !dedans.has((racine + x) % 12));
+  let r = ROMAINS[d];
+  if (type.i.includes(3)) r = r.toLowerCase();
+  if (type.id === 'dim' || type.id === 'dim7') r += '°';
+  if (type.id === 'm7b5') r += 'ø';
+  return { hors: horsCle, romain: r, numero: d + 1 };
+}
+
 /* ---------- Reconnaissance ---------- */
 
 const norme = (v) => Math.sqrt(v.reduce((s, x) => s + x * x, 0));
@@ -120,7 +172,7 @@ for (const type of TYPES) for (let racine = 0; racine < 12; racine++) {
 
 // chroma : 12 nombres (Do, Do♯, Ré…). basse : numéro de la note la plus grave entendue, ou null.
 // Rend une liste d'accords possibles du plus probable au moins probable.
-export function classerAccords(chroma, basse = null) {
+export function classerAccords(chroma, basse = null, cle = null) {
   const n = norme(chroma);
   if (!n) return [];
   const res = [];
@@ -133,7 +185,7 @@ export function classerAccords(chroma, basse = null) {
       else if (type.i.some((x) => (racine + x) % 12 === basse)) score += 0.015;
       else score -= 0.05;
     }
-    res.push({ racine, type, score });
+    res.push({ racine, type, base: score, score: score + ajustementCle(racine, type, cle) });
   }
   return res.sort((a, b) => b.score - a.score);
 }
@@ -141,15 +193,16 @@ export function classerAccords(chroma, basse = null) {
 export const SEUIL_ACCORD = 0.78;
 
 // Rend { sorte: 'accord'|'note'|'rien', … }. Ne rend 'accord' que si on est assez sûr.
-export function reconnaitre(chroma, basse = null) {
+export function reconnaitre(chroma, basse = null, cle = null) {
   if (!chroma) return { sorte: 'rien' };
   const total = chroma.reduce((s, x) => s + x, 0) || 1;
   const fort = [...chroma.keys()].sort((a, b) => chroma[b] - chroma[a]);
   // Une seule note domine : ce n'est pas un accord (ses harmoniques ne comptent pas)
   if (chroma[fort[0]] / total > 0.55) return { sorte: 'note', note: fort[0] };
-  const classes = classerAccords(chroma, basse);
+  const classes = classerAccords(chroma, basse, cle);
   const meilleur = classes[0];
-  if (!meilleur || meilleur.score < SEUIL_ACCORD) return { sorte: 'rien' };
+  // La tonalité aide à choisir entre deux accords, mais ne sert pas à décider s'il y a un accord ou non
+  if (!meilleur || meilleur.base < SEUIL_ACCORD) return { sorte: 'rien' };
   const dessus = classes.filter((c) => c.score >= meilleur.score - 0.04 && c !== meilleur);
   // Un même jeu de notes peut avoir plusieurs noms (Do6 = La m7) : on garde les autres noms
   const memeNotes = (a, b) => {
@@ -157,11 +210,19 @@ export function reconnaitre(chroma, basse = null) {
     return s(a) === s(b);
   };
   const autres = dessus.filter((c) => memeNotes(c, meilleur) || c.score >= meilleur.score - 0.02).slice(0, 3);
-  return { sorte: 'accord', ...decrire(meilleur), autres: autres.map(decrire), score: meilleur.score };
+  return { sorte: 'accord', ...decrire(meilleur, cle), autres: autres.map((c) => decrire(c, cle)), score: meilleur.score };
 }
 
-export function decrire({ racine, type }) {
+export function decrire({ racine, type }, cle = null) {
   const { racine: nomRacine, notes } = nomsAccord(racine, type);
+  let gammes = type.gamme.filter((c, k, t) => t.indexOf(c) === k).map((c) => gammeDe(racine, c, type));
+  const degre = degreDansCle(racine, type, cle);
+  // Si l'accord appartient à la tonalité choisie, la gamme de cette tonalité passe en premier
+  if (cle && degre && !degre.hors) {
+    const g = gammeDe(cle.tonique, cle.mode === 'majeur' ? 'majeur' : 'mineur', cle.mode === 'mineur' ? { i: [0, 3, 7] } : undefined);
+    g.deLaTonalite = true;
+    gammes = [g, ...gammes.filter((x) => [...x.pcs].sort().join() !== [...g.pcs].sort().join())].slice(0, 3);
+  }
   return {
     racine,
     typeId: type.id,
@@ -169,7 +230,8 @@ export function decrire({ racine, type }) {
     libelle: `${nomRacine} ${type.libelle}`,
     notes,
     pcs: type.i.map((x) => (racine + x) % 12),
-    gammes: type.gamme.filter((c, k, t) => t.indexOf(c) === k).map((c) => gammeDe(racine, c, type)),
+    degre,
+    gammes,
   };
 }
 
@@ -185,7 +247,8 @@ export function chromaAccord(octets, sampleRate, fftSize) {
   for (const v of octets) if (v > max) max = v;
   if (max < 85) return null;
   const chroma = new Float64Array(12);
-  const grave = new Float64Array(12);
+  const graves = []; // les pics graves : [fréquence, force, note]
+  let forceGrave = 0;
   const pas = sampleRate / fftSize;
   const debut = Math.max(2, Math.ceil(55 / pas));
   const fin = Math.min(octets.length - 3, Math.floor(4200 / pas));
@@ -200,21 +263,37 @@ export function chromaAccord(octets, sampleRate, fftSize) {
       const pc = ((Math.round(midiDepuisFrequence(f)) % 12) + 12) % 12;
       const poids = 10 ** (((v - 255) / 255) * (PLAGE_DB / 20)); // le poids suit la force réelle du son
       chroma[pc] += poids;
-      if (f < 260) grave[pc] += poids;
+      if (f < 260) { graves.push([f, poids, pc]); if (poids > forceGrave) forceGrave = poids; }
       total += poids;
     }
   }
   if (!total) return null;
-  let basse = null, mg = 0;
-  for (let p = 0; p < 12; p++) if (grave[p] > mg) { mg = grave[p]; basse = p; }
-  if (mg < total * 0.08) basse = null; // pas de vraie basse : on ne s'en sert pas
+  // La note grave de l'accord = le pic le plus BAS qui compte vraiment (au moins 40 % du plus fort pic grave).
+  // Les pics plus aigus sont souvent les harmoniques ou les autres notes de l'accord.
+  let basse = null;
+  const reels = graves.filter(([, w]) => w >= forceGrave * 0.4).sort((a, b) => a[0] - b[0]);
+  if (reels.length && forceGrave >= total * 0.03) basse = reels[0][2];
   return { chroma: chroma.map((x) => x / total), basse };
 }
+
+const cleResultat = (res) => (res.sorte === 'accord' ? 'a' + res.racine + res.typeId : res.sorte === 'note' ? 'n' + res.note : 'r');
 
 export class EcouteAccords {
   constructor(onResultat) {
     this.onResultat = onResultat;
     this.actif = false;
+    this.cle = null; // tonalité choisie par l'utilisateur (ou null)
+    this.entree = null; // dernier son entendu, pour recalculer si on change de tonalité
+    this.affiche = null;
+  }
+
+  // Appelé quand l'utilisateur change de tonalité : on recalcule tout de suite avec le dernier son
+  changerCle(cle) {
+    this.cle = cle;
+    if (!this.actif || !this.entree) return;
+    const res = reconnaitre(this.entree.chroma, this.entree.basse, cle);
+    this.affiche = cleResultat(res);
+    this.onResultat(res, false);
   }
 
   async demarrer() {
@@ -242,22 +321,25 @@ export class EcouteAccords {
     const octets = new Uint8Array(analyseur.frequencyBinCount);
     const lisse = new Float64Array(12);
     let silence = 0;
-    let candidat = null, vus = 0, affiche = null;
+    let candidat = null, vus = 0;
+    this.affiche = null;
+    this.entree = null;
     this.actif = true;
     this.minuteur = setInterval(() => {
       analyseur.getByteFrequencyData(octets);
       const r = chromaAccord(octets, this.ctx.sampleRate, analyseur.fftSize);
       if (!r) {
-        if (++silence >= 6) { lisse.fill(0); candidat = null; vus = 0; if (affiche) { affiche = null; this.onResultat({ sorte: 'rien' }, true); } }
+        if (++silence >= 6) { lisse.fill(0); candidat = null; vus = 0; this.entree = null; if (this.affiche) { this.affiche = null; this.onResultat({ sorte: 'rien' }, true); } }
         return;
       }
       silence = 0;
       for (let p = 0; p < 12; p++) lisse[p] = lisse[p] * 0.55 + r.chroma[p] * 0.45; // on lisse pour éviter de sauter
-      const res = reconnaitre(lisse, r.basse);
-      const cle = res.sorte === 'accord' ? 'a' + res.racine + res.typeId : res.sorte === 'note' ? 'n' + res.note : 'r';
+      this.entree = { chroma: Float64Array.from(lisse), basse: r.basse };
+      const res = reconnaitre(lisse, r.basse, this.cle);
+      const cle = cleResultat(res);
       // il faut voir la même chose 3 fois de suite avant de changer l'affichage
       if (cle === candidat) vus++; else { candidat = cle; vus = 1; }
-      if (vus >= 3 && cle !== affiche) { affiche = cle; this.onResultat(res, false); }
+      if (vus >= 3 && cle !== this.affiche) { this.affiche = cle; this.onResultat(res, false); }
     }, 120);
   }
 

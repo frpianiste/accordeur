@@ -5,7 +5,7 @@ import { Metronome } from './metronome.js';
 import { NOMS_NIVEAUX, niveauxParDefaut, niveauSuivant, ajouterTap, tempoDepuisTaps, flashAutorise } from './rythme.js';
 import { Accordeur, INSTRUMENTS } from './accordeur.js';
 import { Tonalite, nomDepuisMidi, NOTES, decalageDepuisDo, formaterDecalage, transpositionDepuisDo } from './tonalite.js';
-import { EcouteAccords } from './accords.js';
+import { EcouteAccords, CLES, cleDepuisId } from './accords.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
 import { Enregistreur } from './enregistreur.js';
@@ -258,7 +258,8 @@ dessinerCordes();
 montrer(null);
 
 /* ---------- Accords : reconnaît l'accord joué et donne sa gamme ---------- */
-const accNom = $('acc-nom'), accLib = $('acc-libelle'), accAutres = $('acc-autres');
+const accNom = $('acc-nom'), accLib = $('acc-libelle'), accAutres = $('acc-autres'), accDegre = $('acc-degre');
+const accCle = $('acc-tonalite'), accCleInfo = $('acc-cle-info');
 const gammeBloc = $('gamme-bloc'), gammeChoix = $('gamme-choix'), gammeTitre = $('gamme-titre'), gammeNotes = $('gamme-notes');
 const clavier = $('clavier'), legende = $('clavier-legende'), accMicro = $('acc-micro');
 const MSG_ACCORD = 'Joue un accord (au moins deux notes ensemble)';
@@ -291,7 +292,7 @@ function allumerClavier(accordPcs, gammePcs) {
 
 function montrerGamme() {
   const g = accordActuel.gammes[gammeChoisie];
-  gammeTitre.textContent = `Gamme : ${g.nom}`;
+  gammeTitre.textContent = g.deLaTonalite ? `Gamme de la tonalité : ${g.nom}` : `Gamme : ${g.nom}`;
   gammeNotes.replaceChildren(...g.notes.map((n, k) => {
     const li = document.createElement('li');
     li.textContent = n;
@@ -305,7 +306,7 @@ function montrerGamme() {
 
 function montrerAccord(res, silence) {
   accordActuel = null;
-  accAutres.hidden = true;
+  accAutres.hidden = accDegre.hidden = true;
   gammeBloc.hidden = legende.hidden = true;
   allumerClavier([], []);
   accNom.classList.remove('long');
@@ -328,10 +329,16 @@ function montrerAccord(res, silence) {
     accAutres.textContent = 'Peut aussi s\'appeler : ' + res.autres.map((a) => a.nom).join(', ');
     accAutres.hidden = false;
   }
+  if (res.degre) {
+    accDegre.textContent = res.degre.hors
+      ? 'Cet accord n\'est pas dans la tonalité choisie'
+      : `Dans ${cleChoisie.nom} : accord ${res.degre.romain} (${res.degre.numero}${res.degre.numero === 1 ? 'er' : 'e'} degré)`;
+    accDegre.hidden = false;
+  }
   gammeChoix.replaceChildren(...res.gammes.map((g, k) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = g.nom;
+    b.textContent = g.deLaTonalite ? `${g.nom} (la tonalité)` : g.nom;
     b.onclick = () => { gammeChoisie = k; montrerGamme(); };
     return b;
   }));
@@ -340,6 +347,41 @@ function montrerAccord(res, silence) {
 }
 
 const ecouteAccords = new EcouteAccords(montrerAccord);
+
+// Tonalité choisie par l'utilisateur (gardée sur l'appareil pour la prochaine fois)
+let cleChoisie = null;
+{
+  const aucune = document.createElement('option');
+  aucune.value = '';
+  aucune.textContent = 'Je ne sais pas (tous les accords)';
+  accCle.appendChild(aucune);
+  for (const mode of ['majeur', 'mineur']) {
+    const groupe = document.createElement('optgroup');
+    groupe.label = mode === 'majeur' ? 'Tonalités majeures' : 'Tonalités mineures';
+    for (const c of CLES.filter((x) => x.mode === mode)) {
+      const o = document.createElement('option');
+      o.value = c.id;
+      o.textContent = c.nom;
+      groupe.appendChild(o);
+    }
+    accCle.appendChild(groupe);
+  }
+  try { cleChoisie = cleDepuisId(localStorage.getItem('accordeur-tonalite')); } catch { /* stockage bloqué : tant pis */ }
+}
+function montrerCle() {
+  accCle.value = cleChoisie ? cleChoisie.id : '';
+  if (!cleChoisie) { accCleInfo.hidden = true; return; }
+  accCleInfo.textContent = `${cleChoisie.nom} : ${transpositionDepuisDo(cleChoisie.tonique).texte} depuis Do`;
+  accCleInfo.hidden = false;
+}
+accCle.onchange = () => {
+  cleChoisie = cleDepuisId(accCle.value);
+  try { cleChoisie ? localStorage.setItem('accordeur-tonalite', cleChoisie.id) : localStorage.removeItem('accordeur-tonalite'); } catch { /* idem */ }
+  montrerCle();
+  ecouteAccords.changerCle(cleChoisie);
+};
+ecouteAccords.cle = cleChoisie;
+montrerCle();
 
 function arreterAccords() {
   ecouteAccords.arreter();

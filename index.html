@@ -168,8 +168,14 @@
             <p id="acc-nom" class="accord-nom" aria-live="polite">–</p>
             <p id="acc-libelle" class="etat" aria-live="polite">Appuie sur le bouton, puis joue un accord</p>
             <p id="acc-autres" class="remarque-accord" hidden></p>
+            <p id="acc-degre" class="remarque-accord degre" hidden></p>
             <button id="acc-micro" class="jouer">Activer le micro</button>
             <p id="acc-erreur" class="erreur" role="alert" hidden></p>
+            <div class="cle-bloc">
+              <label for="acc-tonalite">Dans quelle tonalité es-tu ?</label>
+              <select id="acc-tonalite"></select>
+              <p id="acc-cle-info" class="remarque-accord" hidden></p>
+            </div>
             <div id="gamme-bloc" class="bloc-gamme" hidden>
               <h3 id="gamme-titre">Gamme</h3>
               <div id="gamme-choix" class="gamme-choix" role="group" aria-label="Choix de la gamme"></div>
@@ -185,6 +191,7 @@
               <li>Joue un accord au piano, au clavier ou à la guitare, et laisse-le sonner une seconde ou deux.</li>
               <li>Le nom de l'accord s'affiche, avec ses notes. Si deux noms sont possibles, le deuxième est indiqué dessous.</li>
               <li>Plus bas, tu vois la gamme qui va avec : les notes que tu peux jouer par-dessus. Touche l'autre gamme pour la voir aussi.</li>
+              <li>Si tu connais la tonalité du morceau, choisis-la dans la liste : l'app préfère alors les accords de cette tonalité, ce qui évite beaucoup de confusions entre accords qui partagent des notes. Elle donne aussi le degré (I, IV, V…) et la transposition depuis Do. Choisis « Je ne sais pas » pour tout autoriser.</li>
             </ol>
             <p class="remarque">Le micro entend les notes, pas ce que tu pensais jouer : un accord joué avec une seule note de moins peut changer de nom. Pour savoir si c'est Do 6 ou La m7 (mêmes notes), l'app regarde la note la plus grave. Une seule note ne fait pas un accord : joue-en au moins deux.</p>
           </details>

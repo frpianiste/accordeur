@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TYPES, GAMMES, nomsAccord, gammeDe, classerAccords, reconnaitre, chromaAccord } from '../src/accords.js';
+import { TYPES, GAMMES, CLES, cleDepuisId, ajustementCle, degreDansCle, nomsAccord, gammeDe, classerAccords, reconnaitre, chromaAccord } from '../src/accords.js';
 
 // Fabrique un « vrai » son : chaque note a ses harmoniques (comme un piano ou une guitare),
 // on le range en octets 0-255 comme le fait le navigateur, puis on passe par le même chemin que le micro.
@@ -10,7 +10,8 @@ const hasard = () => ((graine = (graine * 1664525 + 1013904223) % 4294967296) / 
 
 function son(midis, { niveau = -35, bruit = 0 } = {}) {
   const lin = new Float64Array(N);
-  for (const m of midis) {
+  for (const entree of midis) {
+    const [m, gain] = Array.isArray(entree) ? entree : [entree, 1]; // [note, volume] pour une note plus faible ou plus forte
     for (let k = 1; k <= 8; k++) {
       const b = (hz(m) * k) / PAS;
       if (b >= N - 3) break;
@@ -23,9 +24,9 @@ function son(midis, { niveau = -35, bruit = 0 } = {}) {
     return Math.max(0, Math.min(255, Math.round(((db + 100) / 80) * 255)));
   });
 }
-const entendre = (midis, opts) => {
+const entendre = (midis, opts, cle = null) => {
   const c = chromaAccord(son(midis, opts), SR, FFT);
-  return c ? reconnaitre(c.chroma, c.basse) : { sorte: 'rien' };
+  return c ? reconnaitre(c.chroma, c.basse, cle) : { sorte: 'rien' };
 };
 const type = (id) => TYPES.find((t) => t.id === id);
 // Racine à la basse, le reste une octave plus haut (comme une main gauche + une main droite)
@@ -169,5 +170,79 @@ describe('Chroma depuis le micro', () => {
   it('trouve la note la plus grave', () => {
     const r = chromaAccord(son([45, 60, 64]), SR, FFT);
     expect(r.basse).toBe(9);
+  });
+});
+
+describe('Tonalité choisie par l\'utilisateur', () => {
+  const cle = (t, m) => cleDepuisId(`${t}:${m}`);
+  const DO_MAJ = cle(0, 'majeur'), LA_MIN = cle(9, 'mineur'), SOL_MAJ = cle(7, 'majeur');
+
+  it('propose 24 tonalités avec de bons noms', () => {
+    expect(CLES).toHaveLength(24);
+    expect(cle(0, 'majeur').nom).toBe('Do majeur');
+    expect(cle(9, 'mineur').nom).toBe('La mineur');
+    expect(cle(1, 'mineur').nom).toBe('Do♯ mineur');
+    expect(cle(3, 'majeur').nom).toBe('Mi♭ majeur');
+    expect(cleDepuisId('nimporte')).toBeNull();
+  });
+  it('un accord de la tonalité est favorisé, un accord étranger défavorisé', () => {
+    const maj = TYPES.find((t) => t.id === 'maj');
+    expect(ajustementCle(7, maj, DO_MAJ)).toBeGreaterThan(0);  // Sol dans Do majeur
+    expect(ajustementCle(1, maj, DO_MAJ)).toBeLessThan(0);     // Do♯ dans Do majeur
+    expect(ajustementCle(0, maj, DO_MAJ)).toBeGreaterThan(ajustementCle(2, TYPES.find((t) => t.id === 'min'), DO_MAJ)); // I plus que ii
+    expect(ajustementCle(0, maj, null)).toBe(0);               // pas de tonalité : rien ne change
+  });
+  it('donne le degré (chiffres romains)', () => {
+    const t = (id) => TYPES.find((x) => x.id === id);
+    expect(degreDansCle(0, t('maj'), DO_MAJ).romain).toBe('I');
+    expect(degreDansCle(7, t('maj'), DO_MAJ).romain).toBe('V');
+    expect(degreDansCle(9, t('min'), DO_MAJ).romain).toBe('vi');
+    expect(degreDansCle(11, t('dim'), DO_MAJ).romain).toBe('vii°');
+    expect(degreDansCle(5, t('maj'), DO_MAJ).romain).toBe('IV');
+    expect(degreDansCle(6, t('maj'), DO_MAJ).hors).toBe(true);     // Fa♯ n'est pas dans Do majeur
+    expect(degreDansCle(2, t('min'), LA_MIN).romain).toBe('iv');
+    expect(degreDansCle(0, t('maj'), null)).toBeNull();
+  });
+  it('départage deux noms pour les mêmes notes : Do 6 en Do majeur, La m7 en La mineur', () => {
+    const notes = [60, 64, 67, 69]; // Do Mi Sol La, sans note grave pour trancher
+    expect(entendre(notes, {}, DO_MAJ).nom).toBe('Do 6');
+    expect(entendre(notes, {}, LA_MIN).nom).toBe('La m7');
+  });
+  it('donne la gamme de la tonalité en premier quand l\'accord en fait partie', () => {
+    const r = entendre([43, 59, 62], {}, DO_MAJ); // Sol Si Ré = V de Do majeur
+    expect(r.nom).toBe('Sol');
+    expect(r.degre.romain).toBe('V');
+    expect(r.gammes[0].nom).toBe('Do majeur');
+    expect(r.gammes[0].deLaTonalite).toBe(true);
+    expect(r.gammes[0].notes).toEqual(['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si']);
+  });
+  it('un accord hors tonalité reste reconnu s\'il est clairement joué (jamais interdit)', () => {
+    const r = entendre([42, 58, 61], {}, DO_MAJ); // Fa♯ La♯ Do♯
+    expect(r.sorte).toBe('accord');
+    expect(r.nom).toBe('Fa♯');
+    expect(r.degre.hors).toBe(true);
+    expect(r.gammes[0].deLaTonalite).toBeUndefined();
+  });
+  it('la tonalité ne fait pas inventer un accord dans du bruit, ni dans une note seule', () => {
+    expect(reconnaitre(new Array(12).fill(1 / 12), null, DO_MAJ).sorte).toBe('rien');
+    expect(entendre([57], {}, DO_MAJ)).toEqual({ sorte: 'note', note: 9 });
+  });
+  it('sans tonalité, rien ne change par rapport à avant', () => {
+    expect(entendre([48, 64, 67]).nom).toBe('Do');
+    expect(entendre([48, 64, 67], {}, null).degre).toBeNull();
+  });
+  it('Sol majeur : Fa♯ est dans la tonalité', () => {
+    expect(degreDansCle(6, TYPES.find((t) => t.id === 'dim'), SOL_MAJ).romain).toBe('vii°');
+  });
+});
+
+describe('Note la plus grave', () => {
+  it('prend la note la plus BASSE, pas la plus forte', () => {
+    // Do grave faible (Do3), Sol3 fort, Mi4 fort : l'accord est Do, la basse est Do
+    const c = chromaAccord(son([[48, 0.5], [55, 1], [64, 1]]), SR, FFT);
+    expect(c.basse).toBe(0);
+  });
+  it('pas de basse quand tout est aigu', () => {
+    expect(chromaAccord(son([72, 76, 79]), SR, FFT).basse).toBeNull();
   });
 });

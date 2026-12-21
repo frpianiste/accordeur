@@ -38,6 +38,7 @@ Pas de compte, pas de paiement, pas d'IA pour l'instant. Budget : 0 €.
 14. Onglet Accords : reconnaît l'accord joué (27 types × 12 racines) et donne sa gamme + clavier qui s'allume — fait
 15. Voix > Note en direct : le 00 est toujours le Do du milieu (+01 = Do♯, −01 = Si…, ±12 = Do une octave plus haut/bas), écart écrit sur 2 chiffres — fait
 16. Transposition : la tonalité trouvée (10 s ou enregistrement) affiche de combien de demi-tons la décaler depuis Do (ex. Sol = +07 ou −05) — fait
+17. Accords : tonalité choisie par l'utilisateur (24 tonalités, gardée sur l'appareil) : favorise les accords de la tonalité, donne le degré (I, IV, V…), la gamme de la tonalité et la transposition depuis Do — fait
 Plus tard : autres instruments (basse, ukulélé, violon), analyse plus poussée (notes les plus jouées, style de jeu), comptes, IA.
 
 ## Notes techniques
@@ -52,3 +53,4 @@ Plus tard : autres instruments (basse, ukulélé, violon), analyse plus poussée
 
 - Accordeurs : `INSTRUMENTS` dans `src/accordeur.js` (cordes, plage de Hz, taille FFT, seuil de clarté). Ajouter un instrument = une entrée là + un bouton `instr-…` dans le HTML. Le calcul est dans `resultatDepuisFrequence` (testé). Basse : un micro de téléphone confond les graves avec leur octave, donc l'écart est replié sur l'octave.
 - Accords : tout le calcul est dans `src/accords.js` (`TYPES`, `GAMMES`, `reconnaitre`, `chromaAccord`), testé sans micro avec des sons fabriqués (`tests/accords.test.js`, avec harmoniques et bruit). On compare les 12 notes entendues au son *réel* de chaque accord (harmoniques comprises : une note de Do fait aussi sonner un peu Sol et Mi), et la note la plus grave départage les accords jumeaux (Do 6 / La m7). Ajouter un type d'accord = une ligne dans `TYPES` (sa gamme doit exister dans `GAMMES`, un test le vérifie). L'analyseur est réglé de -100 à -20 dB pour ne pas saturer. Les noms de notes suivent l'orthographe musicale (La majeur : Do♯, pas Ré♭). Pas encore testé avec de vrais instruments : à vérifier à l'oreille.
+- Tonalité choisie (Accords) : `CLES`, `ajustementCle`, `degreDansCle` dans `src/accords.js`. La tonalité ne fait que pencher la balance (+0,05 si toutes les notes de l'accord sont dans la tonalité, −0,03 par note étrangère, petit bonus selon le degré) : elle ne décide jamais s'il y a un accord ou non, et n'interdit aucun accord. La note grave d'un accord = le pic le plus BAS qui compte (≥ 40 % du plus fort pic grave), pas le plus fort. Choix mémorisé dans `localStorage` (`accordeur-tonalite`), toujours dans un try/catch.

@@ -223,6 +223,12 @@ noscript p { text-align: center; font-weight: 700; }
 
 .transpo { text-align: center; font-weight: 800; background: var(--blanc); border-radius: var(--rond); padding: 0.6rem 1rem; justify-self: center; }
 
+.cle-bloc { display: grid; gap: 0.4rem; background: var(--blanc); border-radius: 1.25rem; padding: 0.9rem 1.1rem; }
+.cle-bloc label { font-weight: 700; }
+.cle-bloc select { min-height: 3rem; border-radius: 0.9rem; border: 2px solid var(--encre); background: var(--blanc); color: var(--encre); font: inherit; font-weight: 700; padding: 0 0.8rem; width: 100%; }
+.cle-bloc .remarque-accord { text-align: left; }
+.degre { font-weight: 800; color: var(--encre); }
+
 @media (min-width: 60rem) {
   .app { max-width: none; padding: 0 0 0 19rem; display: block; }
   .lateral {
