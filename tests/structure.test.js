@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 const lire = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf-8');
 const html = lire('index.html');
 const idsHtml = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
-const js = ['src/main.js', 'src/percussion.js', 'src/metronome.js'].map(lire).join('\n');
+const js = ['src/main.js', 'src/percussion.js', 'src/metronome.js', 'src/theorie-ui.js'].map(lire).join('\n');
 
 describe('Page HTML', () => {
   it('est en français, avec un titre, une description et un titre principal', () => {
@@ -22,7 +22,7 @@ describe('Page HTML', () => {
   });
 
   it('a un onglet et un panneau pour chaque outil', () => {
-    for (const o of ['metro', 'accord', 'accords', 'voix', 'percu']) {
+    for (const o of ['metro', 'accord', 'accords', 'voix', 'percu', 'theorie']) {
       expect(idsHtml.has('onglet-' + o)).toBe(true);
       expect(idsHtml.has('vue-' + o)).toBe(true);
     }

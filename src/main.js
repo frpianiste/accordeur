@@ -9,6 +9,7 @@ import { EcouteAccords, CLES, cleDepuisId } from './accords.js';
 import { Voix } from './voix.js';
 import { Percussion, ecartCourt } from './percussion.js';
 import { Enregistreur } from './enregistreur.js';
+import { initTheorie, arreterTheorie } from './theorie-ui.js';
 import { tonaliteDepuisSignal, estimerBPM, encoderWav } from './analyse.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------- Onglets ---------- */
 let dernierOnglet = 'metro';
 function afficher(nom) {
-  for (const v of ['metro', 'accord', 'accords', 'voix', 'percu']) {
+  for (const v of ['metro', 'accord', 'accords', 'voix', 'percu', 'theorie']) {
     $('vue-' + v).hidden = v !== nom;
     $('onglet-' + v).setAttribute('aria-selected', v === nom);
   }
@@ -28,17 +29,20 @@ function afficher(nom) {
   if (nom !== 'accords') arreterAccords();
   if (nom !== 'voix') { arreterTonalite(); arreterCercle(); arreterEnreg(); }
   if (nom !== 'percu') arreterPercussion();
+  if (nom !== 'theorie') arreterTheorie();
 }
 $('onglet-metro').onclick = () => afficher('metro');
 $('onglet-accord').onclick = () => afficher('accord');
 $('onglet-accords').onclick = () => afficher('accords');
 $('onglet-voix').onclick = () => afficher('voix');
 $('onglet-percu').onclick = () => afficher('percu');
+$('onglet-theorie').onclick = () => afficher('theorie');
+initTheorie();
 
 /* ---------- Pages d'information (confidentialité, contact, à propos) ---------- */
 function afficherInfo(nom) {
-  for (const v of ['metro', 'accord', 'accords', 'voix', 'percu']) $('vue-' + v).hidden = true;
-  arreterMetronome(); arreterAccordeur(); arreterAccords(); arreterTonalite(); arreterCercle(); arreterEnreg(); arreterPercussion();
+  for (const v of ['metro', 'accord', 'accords', 'voix', 'percu', 'theorie']) $('vue-' + v).hidden = true;
+  arreterMetronome(); arreterAccordeur(); arreterAccords(); arreterTonalite(); arreterCercle(); arreterEnreg(); arreterPercussion(); arreterTheorie();
   $('vue-infos').hidden = false;
   document.body.dataset.outil = 'infos';
   for (const a of document.querySelectorAll('#vue-infos article')) a.hidden = a.id !== 'info-' + nom;

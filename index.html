@@ -49,6 +49,11 @@
           <span class="nom">Percussions</span>
           <span class="desc">Les peaux de ta batterie</span>
         </button>
+        <button role="tab" id="onglet-theorie" aria-controls="vue-theorie" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1 5-1 8 .8 3-1.8 5.5-1.8 8-.8V18c-2.5-1-5-1-8 .8-3-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3V18.8"/></svg>
+          <span class="nom">Théorie</span>
+          <span class="desc">Notes, gammes, accords, rythme</span>
+        </button>
       </nav>
 
       <footer class="pied">
@@ -338,7 +343,176 @@
         </div>
       </section>
 
-      <!-- ===== Pages d'information ===== -->
+            <!-- ===== Théorie ===== -->
+      <section id="vue-theorie" role="tabpanel" aria-labelledby="onglet-theorie" hidden>
+        <header class="tete">
+          <h2>Théorie</h2>
+          <p>Comprends la musique avec des exemples qui s'allument et qui s'écoutent.</p>
+        </header>
+        <div class="volet theorie">
+          <div class="instrument">
+            <nav role="tablist" aria-label="Thème" class="segments segments-4">
+              <button role="tab" id="th-onglet-bases" aria-controls="th-bases" aria-selected="true">Notes</button>
+              <button role="tab" id="th-onglet-accords" aria-controls="th-accords" aria-selected="false">Accords</button>
+              <button role="tab" id="th-onglet-rythme" aria-controls="th-rythme" aria-selected="false">Rythme</button>
+              <button role="tab" id="th-onglet-instruments" aria-controls="th-instruments" aria-selected="false">Instruments</button>
+            </nav>
+
+            <div id="th-bases" role="tabpanel" aria-labelledby="th-onglet-bases" class="th-panneau">
+              <article class="fiche">
+                <h3>Les 12 notes</h3>
+                <p>Toute la musique occidentale utilise 12 notes qui se répètent, de plus en plus aiguës : Do, Do♯, Ré, Mi♭, Mi, Fa, Fa♯, Sol, La♭, La, Si♭, Si, puis on retombe sur Do, une octave plus haut.</p>
+                <p>Sur un piano, les touches blanches portent les 7 noms Do Ré Mi Fa Sol La Si. Les touches noires sont les notes « entre deux » : on leur ajoute un dièse ♯ (un demi-ton plus haut) ou un bémol ♭ (un demi-ton plus bas). Do♯ et Ré♭ sont la même touche.</p>
+                <div id="th-notes-clavier" class="demo-clavier"></div>
+                <p id="th-notes-info" class="demo-info" aria-live="polite">Touche une touche pour l'entendre.</p>
+              </article>
+              <article class="fiche">
+                <h3>Demi-tons, tons et intervalles</h3>
+                <p>La plus petite distance entre deux notes est le <strong>demi-ton</strong> : d'une touche à la touche voisine, noire ou blanche. Deux demi-tons font un <strong>ton</strong>. La distance entre deux notes s'appelle un <strong>intervalle</strong> : chaque intervalle a son nom et sa couleur.</p>
+                <div class="demo-champs">
+                  <label>De la note <select id="th-int-depart"></select></label>
+                  <label>Monter d'une <select id="th-int-choix"></select></label>
+                </div>
+                <div id="th-int-clavier" class="demo-clavier"></div>
+                <p id="th-int-resultat" class="demo-info" aria-live="polite"></p>
+                <div class="demo-boutons">
+                  <button id="th-int-melodique" class="secondaire">L'une après l'autre</button>
+                  <button id="th-int-harmonique" class="secondaire">Ensemble</button>
+                </div>
+              </article>
+              <article class="fiche">
+                <h3>Les gammes</h3>
+                <p>Une gamme est une suite de notes rangées de la plus grave à la plus aiguë, suivant un modèle d'écarts. La gamme majeure (Do Ré Mi Fa Sol La Si) suit toujours le même modèle : <strong>ton, ton, demi-ton, ton, ton, ton, demi-ton</strong>. On peut la construire à partir de n'importe quelle note : la note de départ, c'est la <strong>tonique</strong>, et la gamme donne son nom à la tonalité.</p>
+                <div class="demo-champs">
+                  <label>Tonique <select id="th-gam-tonique"></select></label>
+                  <label>Gamme <select id="th-gam-type"></select></label>
+                </div>
+                <div id="th-gam-clavier" class="demo-clavier"></div>
+                <p class="legende-clavier"><span class="pastille tonique"></span> tonique <span class="pastille gamme"></span> autres notes de la gamme</p>
+                <p id="th-gam-notes" class="demo-notes" aria-live="polite"></p>
+                <p id="th-gam-formule" class="demo-info"></p>
+                <p id="th-gam-sens" class="demo-info"></p>
+                <div class="demo-boutons"><button id="th-gam-ecouter" class="secondaire">Écouter la gamme</button></div>
+              </article>
+            </div>
+
+            <div id="th-accords" role="tabpanel" aria-labelledby="th-onglet-accords" class="th-panneau" hidden>
+              <article class="fiche">
+                <h3>Construire un accord</h3>
+                <p>Un accord, ce sont au moins trois notes jouées ensemble. On empile des tierces : à partir d'une note de départ (la tonique), on ajoute une tierce, puis une quinte. Si la tierce est <strong>majeure</strong> (4 demi-tons), l'accord sonne clair et joyeux. Si elle est <strong>mineure</strong> (3 demi-tons), il sonne plus sombre.</p>
+                <div class="demo-champs">
+                  <label>Tonique <select id="th-ac-tonique"></select></label>
+                  <label>Accord <select id="th-ac-type"></select></label>
+                </div>
+                <div id="th-ac-clavier" class="demo-clavier"></div>
+                <p class="legende-clavier"><span class="pastille tonique"></span> tonique <span class="pastille accord"></span> autres notes de l'accord</p>
+                <p id="th-ac-notes" class="demo-notes" aria-live="polite"></p>
+                <p id="th-ac-formule" class="demo-info"></p>
+                <p id="th-ac-sens" class="demo-info"></p>
+                <div class="demo-boutons">
+                  <button id="th-ac-ensemble" class="secondaire">Écouter ensemble</button>
+                  <button id="th-ac-arpege" class="secondaire">En arpège</button>
+                </div>
+              </article>
+              <article class="fiche">
+                <h3>Les accords d'une tonalité</h3>
+                <p>Chaque tonalité a 7 accords « de la famille », un par note de sa gamme. On les numérote avec des chiffres romains : <strong>majuscule</strong> pour un accord majeur, <strong>minuscule</strong> pour un mineur, <strong>°</strong> pour un diminué. Grâce à ces numéros, on peut jouer un morceau dans n'importe quelle tonalité sans tout réapprendre.</p>
+                <div class="demo-champs">
+                  <label>Tonalité <select id="th-to-tonalite"></select></label>
+                  <label class="demo-case"><input type="checkbox" id="th-to-sept"> Avec les septièmes</label>
+                </div>
+                <div id="th-to-liste" class="degres" role="group" aria-label="Accords de la tonalité"></div>
+                <div id="th-to-clavier" class="demo-clavier"></div>
+                <p id="th-to-info" class="demo-info" aria-live="polite">Touche un accord pour l'entendre.</p>
+              </article>
+              <article class="fiche">
+                <h3>Les progressions courantes</h3>
+                <p>Une progression est un enchaînement d'accords. Écrite en numéros, elle marche dans toutes les tonalités. Voici les plus courantes, dans la tonalité choisie juste au-dessus.</p>
+                <div id="th-pr-liste" class="progressions"></div>
+              </article>
+              <article class="fiche">
+                <h3>Transposer</h3>
+                <p>Transposer, c'est jouer le même morceau plus haut ou plus bas, par exemple pour qu'il convienne à la voix du chanteur. Toutes les notes et tous les accords se décalent du même nombre de demi-tons. De Do à Sol, on monte de 7 demi-tons (ou on descend de 5). C'est le principe du cadran de l'onglet Voix : 00 = Do, +07 = Sol.</p>
+                <div class="demo-champs">
+                  <label>Je pars de <select id="th-tr-depart"></select></label>
+                  <label>Je vais vers <select id="th-tr-arrivee"></select></label>
+                </div>
+                <p id="th-tr-resultat" class="demo-gros" aria-live="polite"></p>
+                <div id="th-tr-tableau" class="transposition"></div>
+              </article>
+            </div>
+
+            <div id="th-rythme" role="tabpanel" aria-labelledby="th-onglet-rythme" class="th-panneau" hidden>
+              <article class="fiche">
+                <h3>Le tempo</h3>
+                <p>Le tempo est la vitesse de la musique, en battements par minute (BPM). Il sert pour toutes les démonstrations de cet onglet.</p>
+                <label class="demo-champs"><span>Tempo : <strong id="th-tempo-val">90</strong> BPM</span>
+                  <input type="range" id="th-tempo" min="50" max="160" value="90"></label>
+              </article>
+              <article class="fiche">
+                <h3>Les valeurs de notes</h3>
+                <p>La durée d'une note se mesure en temps. Chaque valeur dure deux fois moins longtemps que la précédente. Dans une mesure à 4 temps, on peut mettre 1 ronde, ou 2 blanches, ou 4 noires, ou 8 croches, ou 16 doubles-croches.</p>
+                <div id="th-valeurs" class="valeurs"></div>
+              </article>
+              <article class="fiche">
+                <h3>Les mesures</h3>
+                <p>Les temps sont regroupés en <strong>mesures</strong>. Le chiffre du haut dit combien il y a de temps, celui du bas dit quelle note vaut un temps (4 = une noire, 8 = une croche). Le premier temps de la mesure est le plus fort. En 6/8, on compte deux groupes de trois (« 1 la li, 2 la li »).</p>
+                <label class="demo-champs"><span>Mesure</span> <select id="th-me-choix"></select></label>
+                <div id="th-me-temps" class="temps-demo" aria-hidden="true"></div>
+                <p id="th-me-compte" class="demo-gros" aria-live="polite"></p>
+                <div class="demo-boutons"><button id="th-me-jouer" class="secondaire">Écouter</button></div>
+              </article>
+              <article class="fiche">
+                <h3>Subdiviser un temps</h3>
+                <p>Pour jouer plus de notes, on coupe chaque temps en parts égales : en 2 (croches, « 1 et »), en 3 (triolets, « 1 la li ») ou en 4 (doubles-croches, « 1 e et a »). Compte à voix haute pour sentir la différence.</p>
+                <div id="th-su-choix" role="group" aria-label="Subdivision" class="segments segments-4"></div>
+                <p id="th-su-compte" class="demo-gros" aria-live="polite"></p>
+                <div class="demo-boutons"><button id="th-su-jouer" class="secondaire">Écouter</button></div>
+              </article>
+              <article class="fiche">
+                <h3>Les rythmes de batterie</h3>
+                <p>Chaque ligne est un élément de la batterie, chaque colonne un moment de la mesure. Une case allumée, c'est un coup. Regarde ce que fait chaque élément.</p>
+                <div id="th-ry-choix" role="group" aria-label="Rythme" class="segments segments-4"></div>
+                <div id="th-ry-grille" class="grille-batterie" aria-hidden="true"></div>
+                <p id="th-ry-sens" class="demo-info"></p>
+                <div class="demo-boutons"><button id="th-ry-jouer" class="secondaire">Écouter</button></div>
+              </article>
+            </div>
+
+            <div id="th-instruments" role="tabpanel" aria-labelledby="th-onglet-instruments" class="th-panneau" hidden>
+              <article class="fiche">
+                <h3>Le piano</h3>
+                <p>Le piano a 88 touches (52 blanches et 36 noires), du La le plus grave au Do le plus aigu. Il n'y a que 7 noms de notes, qui se répètent à chaque octave : plus on va vers la droite, plus c'est aigu.</p>
+                <p><strong>Pour te repérer :</strong> les touches noires vont par groupes de 2, puis de 3. Le <strong>Do</strong> est la touche blanche juste à gauche du groupe de 2 noires. Le Do du milieu s'appelle Do4 : c'est le 00 du cadran de l'onglet Voix.</p>
+                <label class="demo-champs"><span>Montre-moi tous les</span> <select id="th-pi-note"></select></label>
+                <div id="th-pi-clavier" class="demo-clavier"></div>
+                <p id="th-pi-info" class="demo-info" aria-live="polite">Touche une touche pour l'entendre.</p>
+              </article>
+              <article class="fiche">
+                <h3>La basse</h3>
+                <p>La basse électrique a le plus souvent 4 cordes, accordées en Mi – La – Ré – Sol (de la plus grave à la plus aiguë) : ce sont les 4 cordes graves de la guitare, une octave plus bas. D'une corde à la suivante, il y a 5 demi-tons. Chaque case monte d'un demi-ton.</p>
+                <p>Son rôle : faire le lien entre le rythme (la batterie) et l'harmonie (les accords), en jouant le plus souvent la tonique de l'accord.</p>
+                <label class="demo-champs"><span>Où est le</span> <select id="th-bs-note"></select></label>
+                <div class="manche-boite"><svg id="th-bs-manche" class="manche" viewBox="0 0 360 178" role="img" aria-label="Manche de basse, 4 cordes, 12 cases"></svg></div>
+                <p id="th-bs-info" class="demo-info" aria-live="polite">Touche une case pour l'entendre.</p>
+                <p class="demo-info">Les notes très graves s'entendent mal sur un téléphone : mets des écouteurs. Pour accorder ta basse, va dans l'onglet Accordeur.</p>
+                <div class="demo-boutons"><button class="secondaire" data-aller="accord">Ouvrir l'accordeur</button></div>
+              </article>
+              <article class="fiche">
+                <h3>La batterie</h3>
+                <p>Une batterie réunit des <strong>fûts</strong> (grosse caisse, caisse claire, toms) et des <strong>cymbales</strong> (charleston, crash, ride), jouées avec deux baguettes et deux pédales. Touche un élément pour l'entendre et voir à quoi il sert.</p>
+                <div class="kit-boite"><svg id="th-kit-svg" class="kit" viewBox="0 0 320 220" role="group" aria-label="Schéma d'une batterie"></svg></div>
+                <p id="th-kit-info" class="demo-info" aria-live="polite">Touche un élément de la batterie.</p>
+                <div id="th-kit-liste" class="kit-liste" role="group" aria-label="Éléments de la batterie"></div>
+                <p class="demo-info">Pour accorder tes fûts, va dans l'onglet Percussions.</p>
+                <div class="demo-boutons"><button class="secondaire" data-aller="percu">Ouvrir les percussions</button></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+<!-- ===== Pages d'information ===== -->
       <section id="vue-infos" hidden>
         <article id="info-confidentialite" hidden>
           <h2>Confidentialité</h2>

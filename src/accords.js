@@ -52,6 +52,9 @@ export const GAMMES = {
   tonEntier: { nom: 'par tons entiers', i: [0, 2, 4, 6, 8, 10] },
   diminue: { nom: 'diminué (ton, demi-ton)', i: [0, 2, 3, 5, 6, 8, 9, 11] },
   blues: { nom: 'blues', i: [0, 3, 5, 6, 7, 10] },
+  phrygien: { nom: 'phrygien', i: [0, 1, 3, 5, 7, 8, 10] },
+  pentaMaj: { nom: 'pentatonique majeure', i: [0, 2, 4, 7, 9] },
+  pentaMin: { nom: 'pentatonique mineure', i: [0, 3, 5, 7, 10] },
 };
 
 // Noms des notes. Les tonalités avec bémols (Ré♭, Mi♭, La♭, Si♭) en majeur, avec dièses (Do♯, Sol♯) en mineur.
@@ -65,7 +68,7 @@ const PAS_LETTRE = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
 const tableRacine = (type) => (type && type.i.includes(3) ? NOTES_MIN : NOTES_MAJ);
 
 // Nom de la note à `intervalle` demi-tons de la racine, avec la bonne lettre (La majeur : Do♯, pas Ré♭).
-function nomDeNote(racine, nomRacine, intervalle, pas) {
+export function nomDeNote(racine, nomRacine, intervalle, pas) {
   const pc = (racine + intervalle) % 12;
   const lettre = (LETTRES.indexOf(nomRacine.replace(/[♯♭]/g, '')) + pas) % 7;
   const ecart = ((pc - LETTRE_PC[lettre] + 18) % 12) - 6;
