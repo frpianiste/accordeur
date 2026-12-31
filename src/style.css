@@ -319,6 +319,16 @@ noscript p { text-align: center; font-weight: 700; }
 .manche .pos.gamme { fill: color-mix(in srgb, var(--scene) 55%, white); }
 .manche .pos.tonique { fill: var(--encre); stroke: var(--blanc); }
 
+/* Théorie : fiches repliables (une seule ouverte à la fois) */
+.fiche { scroll-margin-top: 0.75rem; }
+.fiche h3 { font-size: inherit; }
+.fiche-titre { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; width: 100%; min-height: 2.9rem; padding: 0; border: none; border-radius: 0.8rem; background: none; color: var(--encre); font-family: var(--affichage); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; text-align: left; cursor: pointer; }
+.fiche-titre::after { content: ''; flex: none; width: 0.6rem; height: 0.6rem; margin-right: 0.3rem; border-right: 3px solid var(--encre); border-bottom: 3px solid var(--encre); transform: rotate(45deg); transition: transform 0.2s; }
+.fiche-titre[aria-expanded='true']::after { transform: rotate(-135deg); }
+.fiche-corps { display: grid; gap: 0.8rem; }
+.fiche-corps[hidden] { display: none; }
+.fiche:not(.ouverte) { gap: 0; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+
 @media (min-width: 60rem) {
   #vue-theorie .volet { grid-template-columns: minmax(0, 44rem); }
   #vue-theorie .segments { max-width: 36rem; }
@@ -398,5 +408,5 @@ noscript p { text-align: center; font-weight: 700; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body, .temps-pt, .outils button[aria-selected='true'], .aiguille, .meter-barre, .temps button, .interrupteur input, .interrupteur input::after, .mode-emploi summary::after { transition: none; }
+  body, .temps-pt, .outils button[aria-selected='true'], .aiguille, .meter-barre, .temps button, .interrupteur input, .interrupteur input::after, .mode-emploi summary::after, .fiche-titre::after { transition: none; }
 }

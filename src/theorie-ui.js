@@ -699,6 +699,40 @@ function initMorceau() {
   montrer();
 }
 
+
+/* ---------- Une seule fiche ouverte à la fois (dans chaque thème) ---------- */
+function initFiches() {
+  const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const panneau of document.querySelectorAll('#vue-theorie .th-panneau')) {
+    const fiches = [...panneau.querySelectorAll(':scope > .fiche')];
+    const ouvrir = (cible) => {
+      for (const f of fiches) {
+        const ouverte = f === cible;
+        f.classList.toggle('ouverte', ouverte);
+        f.querySelector('.fiche-corps').hidden = !ouverte;
+        f.querySelector('.fiche-titre').setAttribute('aria-expanded', ouverte);
+      }
+    };
+    fiches.forEach((f, i) => {
+      const h3 = f.querySelector('h3');
+      const bouton = el('button', { type: 'button', class: 'fiche-titre', 'aria-expanded': 'false' });
+      bouton.append(...h3.childNodes);
+      h3.replaceChildren(bouton);
+      const corps = el('div', { class: 'fiche-corps', id: `${panneau.id}-fiche-${i}` });
+      corps.append(...[...f.children].filter((c) => c !== h3));
+      f.append(corps);
+      bouton.setAttribute('aria-controls', corps.id);
+      bouton.onclick = () => {
+        arreterTheorie();
+        if (f.classList.contains('ouverte')) { ouvrir(null); return; }
+        ouvrir(f);
+        f.scrollIntoView({ block: 'start', behavior: reduit ? 'auto' : 'smooth' });
+      };
+    });
+    ouvrir(fiches[0]);
+  }
+}
+
 /* ---------- Boutons « Ouvrir l'accordeur / les percussions » ---------- */
 function initLiens() {
   for (const b of document.querySelectorAll('#vue-theorie [data-aller]')) b.onclick = () => $('onglet-' + b.dataset.aller).click();
@@ -714,4 +748,5 @@ export function initTheorie() {
   initRythme();
   initPiano(); initBasse(); initGammesBasse(); initLignesBasse(); initBatterie(); initRoulements(); initFills(); initMorceau();
   initLiens();
+  initFiches();
 }
