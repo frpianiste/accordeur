@@ -4,7 +4,7 @@ import {
   accordsDeLaTonalite, PROGRESSIONS, progressionDansCle, ecartEntreTonalites, VALEURS, combienDansUneMesure4Temps,
   compterMesure, compterSubdivision, SUBDIVISIONS, RYTHMES_BATTERIE, BATTERIE, CORDES_BASSE_MIDI, NOMS_CORDES_BASSE, noteDuManche, positionsDeNote, FRETTES,
 } from '../src/theorie.js';
-import { GAMMES, CLES, cleDepuisId, gammeDe } from '../src/accords.js';
+import { GAMMES, CLES, TYPES, cleDepuisId, gammeDe } from '../src/accords.js';
 import { MESURES } from '../src/rythme.js';
 
 const cle = (t, m) => cleDepuisId(`${t}:${m}`);
@@ -227,5 +227,106 @@ describe('Accords : explications', () => {
     expect(nomDegreAccord(2, 'sus2')).toBe('seconde');
     expect(nomDegreAccord(5, 'sus4')).toBe('quarte');
     expect(nomDegreAccord(10, '7')).toBe('septième mineure');
+  });
+});
+
+describe('Suite : armures, renversements, basse, batterie, morceau', () => {
+  const cle = (id) => CLES.find((c) => c.id === id);
+  it('armures : Do 0, Sol 1 dièse, Fa 1 bémol, Mi mineur 1 dièse, Ré mineur 1 bémol', async () => {
+    const { armure } = await import('../src/theorie.js');
+    expect(armure(cle('0:majeur'))).toEqual({ n: 0, type: 'aucune', alterations: [] });
+    expect(armure(cle('7:majeur'))).toEqual({ n: 1, type: 'dièses', alterations: ['Fa♯'] });
+    expect(armure(cle('5:majeur'))).toEqual({ n: 1, type: 'bémols', alterations: ['Si♭'] });
+    expect(armure(cle('4:mineur')).alterations).toEqual(['Fa♯']);
+    expect(armure(cle('2:mineur')).alterations).toEqual(['Si♭']);
+    expect(armure(cle('2:majeur')).alterations).toEqual(['Fa♯', 'Do♯']);
+    expect(armure(cle('3:majeur')).alterations).toEqual(['Si♭', 'Mi♭', 'La♭']);
+    expect(armure(cle('3:mineur')).n).toBe(6);
+  });
+  it('cycle des quintes : 12 tonalités, chaque quinte (+7) ajoute un dièse', async () => {
+    const { CYCLE_QUINTES, armure } = await import('../src/theorie.js');
+    expect(CYCLE_QUINTES).toHaveLength(12);
+    expect(new Set(CYCLE_QUINTES.map((c) => c.pc)).size).toBe(12);
+    for (let k = 0; k < 12; k++) {
+      expect(CYCLE_QUINTES[k].pc).toBe((k * 7) % 12);
+      const a = armure(CLES.find((c) => c.tonique === CYCLE_QUINTES[k].pc && c.mode === 'majeur'));
+      const attendu = CYCLE_QUINTES[k].n;
+      expect(a.type === 'bémols' ? -a.n : a.n, CYCLE_QUINTES[k].majeur).toBe(attendu);
+    }
+  });
+  it('renversements de Do majeur : Do/Mi/Sol, Mi/Sol/Do, Sol/Do/Mi', async () => {
+    const { renversements } = await import('../src/theorie.js');
+    const r = renversements(0, TYPES.find((t) => t.id === 'maj'));
+    expect(r).toHaveLength(3);
+    expect(r[0].midis).toEqual([60, 64, 67]);
+    expect(r[1].midis).toEqual([64, 67, 72]);
+    expect(r[2].midis).toEqual([67, 72, 76]);
+    expect(r[1].notes).toEqual(['Mi', 'Sol', 'Do']);
+    expect(r[1].ecriture).toBe('Do/Mi');
+    expect(r[2].basse).toBe('Sol');
+  });
+  it('renversements : un accord de 4 notes a 4 positions, la note la plus basse change à chaque fois', async () => {
+    const { renversements } = await import('../src/theorie.js');
+    const r = renversements(7, TYPES.find((t) => t.id === '7'));
+    expect(r).toHaveLength(4);
+    for (const x of r) expect(x.midis).toEqual([...x.midis].sort((a, b) => a - b));
+    expect(new Set(r.map((x) => x.midis[0] % 12)).size).toBe(4);
+  });
+  it('gamme sur la basse : toutes les cases sont dans la gamme, la tonique est repérée', async () => {
+    const { positionsDeGamme, noteDuManche } = await import('../src/theorie.js');
+    const pcs = [9, 0, 2, 4, 7]; // La pentatonique mineure
+    const p = positionsDeGamme(pcs, 9);
+    for (const x of p) {
+      const pc = noteDuManche(x.corde, x.frette) % 12;
+      expect(pcs).toContain(pc);
+      expect(x.role === 'tonique').toBe(pc === 9);
+    }
+    for (let c = 0; c < 4; c++) expect(p.filter((x) => x.corde === c).length).toBeGreaterThanOrEqual(5);
+    expect(p.find((x) => x.corde === 1 && x.frette === 0).role).toBe('tonique'); // La à vide
+  });
+  it('lignes de basse : la tonique est grave (Mi1 à Ré♯2), la quinte est 7 demi-tons au-dessus', async () => {
+    const { ligneDeBasse, MOTIFS_BASSE, toniqueGrave } = await import('../src/theorie.js');
+    for (let pc = 0; pc < 12; pc++) {
+      expect(toniqueGrave(pc) % 12).toBe(pc);
+      expect(toniqueGrave(pc)).toBeGreaterThanOrEqual(28);
+      expect(toniqueGrave(pc)).toBeLessThanOrEqual(39);
+    }
+    const maj = TYPES.find((t) => t.id === 'maj'), min = TYPES.find((t) => t.id === 'min');
+    expect(ligneDeBasse(0, maj, 'tonique')).toEqual([36, 36, 36, 36]);
+    expect(ligneDeBasse(0, maj, 'quinte')).toEqual([36, 43, 36, 43]);
+    expect(ligneDeBasse(0, maj, 'octave')).toEqual([36, 48, 36, 48]);
+    expect(ligneDeBasse(0, maj, 'arpege')).toEqual([36, 40, 43, 40]);
+    expect(ligneDeBasse(0, min, 'arpege')).toEqual([36, 39, 43, 39]);
+    for (const m of MOTIFS_BASSE) expect(ligneDeBasse(5, maj, m.id)).toHaveLength(4);
+  });
+  it('roulements : 8 coups, mains valides, le paradiddle change de main', async () => {
+    const { RUDIMENTS } = await import('../src/theorie.js');
+    for (const r of RUDIMENTS) expect(r.coups).toMatch(/^[DG]{8}$/);
+    const p = RUDIMENTS.find((r) => r.id === 'paradiddle').coups;
+    expect(p.slice(0, 4)).toBe('DGDD');
+    expect(p.slice(4)).toBe('GDGG');
+  });
+  it('fills : des éléments de batterie qui existent, sur 8 pas, finissant sur le crash', async () => {
+    const { FILLS, BATTERIE } = await import('../src/theorie.js');
+    const ids = BATTERIE.map((b) => b.id);
+    for (const f of FILLS) {
+      for (const [pas, id] of f.coups) { expect(ids).toContain(id); expect(pas).toBeGreaterThanOrEqual(0); expect(pas).toBeLessThan(8); }
+      expect(f.coups[f.coups.length - 1]).toEqual([7, 'crash']);
+    }
+  });
+  it('mini-morceau en Do majeur I–V–vi–IV : Do, Sol, La m, Fa avec la basse sur la tonique', async () => {
+    const { mesuresMorceau } = await import('../src/theorie.js');
+    const m = mesuresMorceau(cle('0:majeur'), [1, 5, 6, 4], 'quinte');
+    expect(m.map((x) => x.nom)).toEqual(['Do', 'Sol', 'La m', 'Fa']);
+    expect(m.map((x) => x.romain)).toEqual(['I', 'V', 'vi', 'IV']);
+    expect(m[0].piano).toEqual([60, 64, 67]);
+    expect(m[1].basse[0] % 12).toBe(7);
+    expect(m[2].basse[0] % 12).toBe(9);
+    expect(m[3].basse).toEqual([29, 36, 29, 36]);
+  });
+  it('empilerNotes : toujours croissant', async () => {
+    const { empilerNotes } = await import('../src/theorie.js');
+    expect(empilerNotes([7, 11, 2])).toEqual([67, 71, 74]);
+    expect(empilerNotes([0, 4, 7, 11])).toEqual([60, 64, 67, 71]);
   });
 });

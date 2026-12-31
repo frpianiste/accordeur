@@ -1,5 +1,5 @@
 // Calculs de la section Théorie (sans son ni écran, donc faciles à tester).
-import { TYPES, GAMMES, gammeDe } from './accords.js';
+import { TYPES, GAMMES, gammeDe, nomsAccord } from './accords.js';
 import { nomDepuisMidi } from './tonalite.js';
 
 export const nomAvecOctave = (midi) => `${nomDepuisMidi(midi)}${Math.floor(Math.round(midi) / 12) - 1}`;
@@ -204,3 +204,135 @@ export const SENS_ACCORDS = {
   add9: 'Un accord majeur avec une neuvième : brillant, très utilisé en pop.',
   '9': 'Un accord de 7ᵉ avec une neuvième en plus : riche, funky.',
 };
+
+/* ================= Suite : armures, renversements, basse, batterie, morceau ================= */
+
+// Empile des classes de notes (0 à 11) en midi croissants à partir de `base` : [0, 4, 7] → [60, 64, 67]
+export function empilerNotes(pcs, base = 60) {
+  const res = [];
+  for (const pc of pcs) {
+    let m = res.length ? res[res.length - 1] + 1 : base + pc;
+    while (m % 12 !== pc) m++;
+    res.push(m);
+  }
+  return res;
+}
+
+/* ---------- Dièses et bémols (armure) ---------- */
+
+const ORDRE_DIESES = ['Fa♯', 'Do♯', 'Sol♯', 'Ré♯', 'La♯', 'Mi♯', 'Si♯'];
+const ORDRE_BEMOLS = ['Si♭', 'Mi♭', 'La♭', 'Ré♭', 'Sol♭', 'Do♭', 'Fa♭'];
+// Pour chaque tonique majeure (0 = Do) : nombre d'altérations, + dièses, − bémols
+const ALTERATIONS_MAJEUR = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
+
+// L'armure d'une tonalité : combien de dièses ou de bémols, et lesquels
+export function armure(cle) {
+  const majeur = cle.mode === 'majeur' ? cle.tonique : (cle.tonique + 3) % 12;
+  let n = ALTERATIONS_MAJEUR[majeur];
+  if (cle.mode === 'mineur' && cle.tonique === 3) n = -6; // Mi♭ mineur s'écrit avec 6 bémols
+  if (n === 0) return { n: 0, type: 'aucune', alterations: [] };
+  return n > 0
+    ? { n, type: 'dièses', alterations: ORDRE_DIESES.slice(0, n) }
+    : { n: -n, type: 'bémols', alterations: ORDRE_BEMOLS.slice(0, -n) };
+}
+
+// Le cycle des quintes : on monte de quinte en quinte, d'une altération à chaque fois.
+// n > 0 : dièses, n < 0 : bémols.
+export const CYCLE_QUINTES = [
+  { pc: 0, majeur: 'Do', mineur: 'La', n: 0 },
+  { pc: 7, majeur: 'Sol', mineur: 'Mi', n: 1 },
+  { pc: 2, majeur: 'Ré', mineur: 'Si', n: 2 },
+  { pc: 9, majeur: 'La', mineur: 'Fa♯', n: 3 },
+  { pc: 4, majeur: 'Mi', mineur: 'Do♯', n: 4 },
+  { pc: 11, majeur: 'Si', mineur: 'Sol♯', n: 5 },
+  { pc: 6, majeur: 'Fa♯', mineur: 'Ré♯', n: 6 },
+  { pc: 1, majeur: 'Ré♭', mineur: 'Si♭', n: -5 },
+  { pc: 8, majeur: 'La♭', mineur: 'Fa', n: -4 },
+  { pc: 3, majeur: 'Mi♭', mineur: 'Do', n: -3 },
+  { pc: 10, majeur: 'Si♭', mineur: 'Sol', n: -2 },
+  { pc: 5, majeur: 'Fa', mineur: 'Ré', n: -1 },
+];
+
+/* ---------- Renversements ---------- */
+
+const NOMS_POSITIONS = ['Position fondamentale', '1er renversement', '2e renversement', '3e renversement'];
+// Un accord peut se jouer avec une autre note en bas : on déplace la note la plus grave une octave plus haut.
+export function renversements(tonique, type, base = 60) {
+  const { racine, notes } = nomsAccord(tonique, type);
+  const midis0 = type.i.map((x) => base + tonique + x);
+  return midis0.map((_, k) => {
+    const midis = [...midis0.slice(k), ...midis0.slice(0, k).map((m) => m + 12)];
+    return {
+      nom: NOMS_POSITIONS[k],
+      basse: notes[k],
+      notes: [...notes.slice(k), ...notes.slice(0, k)],
+      midis,
+      ecriture: k === 0 ? `${racine}${type.suffixe ? ' ' + type.suffixe : ''}` : `${racine}${type.suffixe ? ' ' + type.suffixe : ''}/${notes[k]}`,
+    };
+  });
+}
+
+/* ---------- Basse : gammes sur le manche, lignes de basse ---------- */
+
+// Toutes les cases du manche qui font partie d'une gamme (la tonique est marquée)
+export function positionsDeGamme(pcs, tonique) {
+  const res = [];
+  CORDES_BASSE_MIDI.forEach((base, corde) => {
+    for (let frette = 0; frette <= FRETTES; frette++) {
+      const pc = (base + frette) % 12;
+      if (pcs.includes(pc)) res.push({ corde, frette, role: pc === tonique ? 'tonique' : 'gamme' });
+    }
+  });
+  return res;
+}
+// La note de la gamme à jouer en montant, en partant de la tonique grave de la basse (entre Mi1 et Ré♯2)
+export const toniqueGrave = (pc) => 28 + ((pc - 4 + 12) % 12);
+
+// Quatre notes par accord (une par temps). t = tonique, h = tierce, q = quinte, o = octave
+export const MOTIFS_BASSE = [
+  { id: 'tonique', nom: 'La tonique', sens: 'La note de l\'accord, sur chaque temps. Simple et solide : la base de la basse.', degres: ['t', 't', 't', 't'] },
+  { id: 'quinte', nom: 'Tonique–quinte', sens: 'On alterne la tonique et la quinte : un balancement qu\'on entend partout en country et en rock.', degres: ['t', 'q', 't', 'q'] },
+  { id: 'octave', nom: 'Tonique–octave', sens: 'La tonique, puis la même note une octave plus haut : le son de la disco.', degres: ['t', 'o', 't', 'o'] },
+  { id: 'arpege', nom: 'Arpège', sens: 'On parcourt les notes de l\'accord : tonique, tierce, quinte, tierce. La basse « chante » davantage.', degres: ['t', 'h', 'q', 'h'] },
+];
+export function ligneDeBasse(tonique, type, motifId) {
+  const motif = MOTIFS_BASSE.find((m) => m.id === motifId);
+  const base = toniqueGrave(tonique);
+  const tierce = type.i.find((x) => x >= 2 && x <= 5) ?? 4;
+  const quinte = type.i.find((x) => x >= 6 && x <= 8) ?? 7;
+  const ecart = { t: 0, h: tierce, q: quinte, o: 12 };
+  return motif.degres.map((d) => base + ecart[d]);
+}
+
+/* ---------- Batterie : roulements et fills ---------- */
+
+// D = main droite, G = main gauche
+export const RUDIMENTS = [
+  { id: 'simple', nom: 'Roulement simple', coups: 'DGDGDGDG', sens: 'Une main après l\'autre : droite, gauche, droite, gauche. C\'est la base de tout.' },
+  { id: 'double', nom: 'Roulement double', coups: 'DDGGDDGG', sens: 'Deux coups par main (le deuxième « rebondit »). Il sonne comme un roulement continu.' },
+  { id: 'paradiddle', nom: 'Paradiddle', coups: 'DGDDGDGG', sens: 'Droite-gauche-droite-droite, puis on change de main pour recommencer. Très utile pour les enchaînements.' },
+];
+
+// Un fill = un petit enchaînement qui annonce un changement. 8 croches ; [pas, élément].
+export const FILLS = [
+  { id: 'caisse-toms', nom: 'Caisse puis toms', sens: 'Quatre coups de caisse claire, puis on descend les toms jusqu\'au crash.', coups: [[0, 'caisse'], [1, 'caisse'], [2, 'caisse'], [3, 'caisse'], [4, 'tom-aigu'], [5, 'tom-medium'], [6, 'tom-basse'], [7, 'crash']] },
+  { id: 'descente', nom: 'Descente sur les toms', sens: 'Deux coups sur chaque tom, du plus aigu au plus grave : le fill le plus classique.', coups: [[0, 'tom-aigu'], [1, 'tom-aigu'], [2, 'tom-medium'], [3, 'tom-medium'], [4, 'tom-basse'], [5, 'tom-basse'], [6, 'grosse'], [7, 'crash']] },
+  { id: 'rebond', nom: 'Caisse et grosse caisse', sens: 'Un dialogue entre la caisse et la grosse caisse, qui accélère jusqu\'au crash.', coups: [[0, 'caisse'], [2, 'grosse'], [3, 'caisse'], [4, 'grosse'], [5, 'caisse'], [6, 'caisse'], [7, 'crash']] },
+];
+
+/* ---------- Mini-morceau ---------- */
+
+// Une mesure à 4 temps par accord : le piano joue l'accord, la basse suit le motif, la batterie joue le rock de base.
+export function mesuresMorceau(cle, degres, motifId) {
+  const accords = accordsDeLaTonalite(cle);
+  return degres.map((d) => {
+    const a = accords[d - 1];
+    const type = TYPES.find((t) => t.id === a.triade.typeId);
+    return {
+      romain: a.romain,
+      nom: a.triade.nom,
+      piano: empilerNotes(a.triade.pcs),
+      basse: ligneDeBasse(a.triade.pcs[0], type, motifId),
+    };
+  });
+}

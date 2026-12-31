@@ -8,6 +8,8 @@ import {
   VALEURS, combienDansUneMesure4Temps, compterMesure, SUBDIVISIONS, compterSubdivision,
   RYTHMES_BATTERIE, BATTERIE, CORDES_BASSE_MIDI, NOMS_CORDES_BASSE, FRETTES, noteDuManche, positionsDeNote,
   nomDegreAccord, ACCORDS_PROPOSES, SENS_ACCORDS,
+  empilerNotes as empiler, armure, CYCLE_QUINTES, renversements, positionsDeGamme, toniqueGrave,
+  MOTIFS_BASSE, ligneDeBasse, RUDIMENTS, FILLS, mesuresMorceau,
 } from './theorie.js';
 import { creerClavier, parNotes, parClasses } from './clavier.js';
 import * as son from './son.js';
@@ -29,23 +31,24 @@ function svg(nom, attrs = {}, texte) {
   if (texte !== undefined) e.textContent = texte;
   return e;
 }
+// Les gammes courantes d'abord, les autres sous « Pour aller plus loin »
+const GAMMES_COURANTES = ['majeur', 'mineur', 'pentaMaj', 'pentaMin', 'blues'];
+function remplirGammes(select, valeur) {
+  const groupe = (titre, ids) => {
+    const g = el('optgroup', { label: titre });
+    g.append(...ids.map((id) => el('option', { value: id }, GAMMES[id].nom)));
+    return g;
+  };
+  select.replaceChildren(
+    groupe('Les plus courantes', GAMMES_COURANTES),
+    groupe('Pour aller plus loin', GAMMES_PROPOSEES.filter((id) => !GAMMES_COURANTES.includes(id))),
+  );
+  select.value = valeur;
+}
 function remplir(select, options, valeur) {
   select.replaceChildren(...options.map(([v, t]) => { const o = el('option', { value: v }, t); return o; }));
   if (valeur !== undefined) select.value = valeur;
 }
-// Empile des classes de notes (0 à 11) en midi croissants à partir de `base` : [Do, Mi, Sol] → [60, 64, 67]
-function empiler(pcs, base = 60) {
-  const res = [];
-  let m = base + pcs[0];
-  for (const pc of pcs) {
-    while (res.length && m % 12 !== pc) m++;
-    if (!res.length) { res.push(m); continue; }
-    while (m <= res[res.length - 1] || m % 12 !== pc) m++;
-    res.push(m);
-  }
-  return res;
-}
-
 /* ---------- Une seule boucle à la fois ---------- */
 let courant = null; // { bouton, boucle, texte }
 export function arreterTheorie() {
@@ -56,7 +59,7 @@ export function arreterTheorie() {
     courant = null;
   }
   son.toutCouper();
-  document.querySelectorAll('.temps-demo .allume, .grille-batterie .joue').forEach((x) => x.classList.remove('allume', 'joue'));
+  document.querySelectorAll('.temps-demo .allume, .mesures-demo .allume, .grille-batterie .joue, .grille-mains .joue').forEach((x) => x.classList.remove('allume', 'joue'));
 }
 // Démarre (ou arrête si le même bouton est déjà en train de jouer) une boucle.
 function basculer(bouton, creer) {
@@ -125,7 +128,7 @@ function initIntervalles() {
 function initGammes() {
   const k = creerClavier($('th-gam-clavier'), { debut: 60, fin: 83, description: 'Clavier : les notes de la gamme' });
   remplir($('th-gam-tonique'), NOMS_NOTES.map((n, i) => [i, n]), 0);
-  remplir($('th-gam-type'), GAMMES_PROPOSEES.map((id) => [id, GAMMES[id].nom]), 'majeur');
+  remplirGammes($('th-gam-type'), 'majeur');
   const lire = () => ({ tonique: Number($('th-gam-tonique').value), cle: $('th-gam-type').value });
   const montrer = () => {
     arreterTheorie();
@@ -263,7 +266,13 @@ function initTransposition() {
 /* ---------- Rythme ---------- */
 let tempo = 90;
 function initRythme() {
-  $('th-tempo').oninput = () => { tempo = Number($('th-tempo').value); $('th-tempo-val').textContent = tempo; };
+  for (const curseur of document.querySelectorAll('.th-tempo')) {
+    curseur.oninput = () => {
+      tempo = Number(curseur.value);
+      for (const c of document.querySelectorAll('.th-tempo')) c.value = tempo;
+      for (const v of document.querySelectorAll('.th-tempo-val')) v.textContent = tempo;
+    };
+  }
 
   // Valeurs de notes : combien en tient-il dans une mesure à 4 temps ?
   $('th-valeurs').replaceChildren(...VALEURS.map((v) => {
@@ -366,8 +375,9 @@ function initPiano() {
 }
 
 /* ---------- Instruments : basse ---------- */
-function initBasse() {
-  const S = $('th-bs-manche');
+
+// Dessine un manche de basse (4 cordes, 12 cases) dans un <svg> et rend de quoi poser des pastilles.
+function dessinerManche(S) {
   const X0 = 36, LC = 26.5, Y0 = 20, ECART = 36; // sillet, largeur d'une case, première corde, écart entre cordes
   const yCorde = (c) => Y0 + (3 - c) * ECART; // le Sol (aiguë) en haut, le Mi (grave) en bas
   const xCase = (f) => (f === 0 ? X0 - 14 : X0 + (f - 0.5) * LC);
@@ -377,37 +387,42 @@ function initBasse() {
   for (const f of [3, 5, 7, 9]) S.append(svg('circle', { cx: xCase(f), cy: Y0 + 1.5 * ECART, r: 4, class: 'repere' }));
   S.append(svg('circle', { cx: xCase(12), cy: Y0 + 0.5 * ECART, r: 4, class: 'repere' }), svg('circle', { cx: xCase(12), cy: Y0 + 2.5 * ECART, r: 4, class: 'repere' }));
   for (let c = 0; c < 4; c++) {
-    S.append(svg('line', { x1: 4, x2: X0 + FRETTES * LC, y1: yCorde(c), y2: yCorde(c), class: 'corde', 'stroke-width': 1 + (3 - c) * 0.0 + (c === 0 ? 2.6 : c === 1 ? 2 : c === 2 ? 1.5 : 1.1) }));
+    S.append(svg('line', { x1: 4, x2: X0 + FRETTES * LC, y1: yCorde(c), y2: yCorde(c), class: 'corde', 'stroke-width': [2.6, 2, 1.5, 1.1][c] }));
     S.append(svg('text', { x: 3, y: yCorde(c) - 5, class: 'nom-corde' }, NOMS_CORDES_BASSE[c]));
   }
-  for (const f of [0, 3, 5, 7, 9, 12]) if (f) S.append(svg('text', { x: xCase(f), y: Y0 + 3 * ECART + 30, class: 'num-frette', 'text-anchor': 'middle' }, String(f)));
+  for (const f of [3, 5, 7, 9, 12]) S.append(svg('text', { x: xCase(f), y: Y0 + 3 * ECART + 30, class: 'num-frette', 'text-anchor': 'middle' }, String(f)));
   const marques = svg('g');
   S.append(marques);
   // zones à toucher (invisibles) : la case 0 est la corde à vide
   const zones = svg('g');
   for (let c = 0; c < 4; c++) {
     for (let f = 0; f <= FRETTES; f++) {
-      const z = svg('rect', {
+      zones.append(svg('rect', {
         x: f === 0 ? 0 : X0 + (f - 1) * LC, y: yCorde(c) - ECART / 2, width: f === 0 ? X0 : LC, height: ECART, class: 'zone', 'data-corde': c, 'data-frette': f,
-      });
-      zones.append(z);
+      }));
     }
   }
   S.append(zones);
-  const poser = (c, f, classe) => {
-    marques.append(svg('circle', { cx: xCase(f), cy: yCorde(c), r: 9.5, class: classe }));
+  return {
+    zones, marques,
+    poser: (c, f, classe, r = 9.5) => marques.append(svg('circle', { cx: xCase(f), cy: yCorde(c), r, class: classe })),
+    effacer: () => marques.replaceChildren(),
   };
+}
+
+function initBasse() {
+  const m = dessinerManche($('th-bs-manche'));
   const montrerPositions = () => {
-    marques.replaceChildren();
+    m.effacer();
     const v = $('th-bs-note').value;
     if (v === '') { $('th-bs-info').textContent = 'Touche une case pour l\'entendre.'; return; }
     const pos = positionsDeNote(Number(v));
-    for (const p of pos) poser(p.corde, p.frette, 'pos');
+    for (const p of pos) m.poser(p.corde, p.frette, 'pos');
     $('th-bs-info').textContent = `Le ${NOMS_NOTES[Number(v)]} se joue ici : ${pos.map((p) => `corde ${NOMS_CORDES_BASSE[p.corde]} case ${p.frette}`).join(' · ')}.`;
   };
   remplir($('th-bs-note'), [['', '(aucune)'], ...NOMS_NOTES.map((n, i) => [i, n])], '');
   $('th-bs-note').onchange = () => { arreterTheorie(); montrerPositions(); };
-  zones.addEventListener('click', (e) => {
+  m.zones.addEventListener('click', (e) => {
     const z = e.target.closest('.zone');
     if (!z) return;
     const c = Number(z.dataset.corde), f = Number(z.dataset.frette);
@@ -415,9 +430,74 @@ function initBasse() {
     arreterTheorie();
     son.jouerNotes([midi], { ensemble: true, duree: 1.4, timbre: 'basse' });
     montrerPositions();
-    poser(c, f, 'tap');
+    m.poser(c, f, 'tap');
     $('th-bs-info').textContent = `Corde ${NOMS_CORDES_BASSE[c]}, ${f === 0 ? 'à vide' : 'case ' + f} : ${nomAvecOctave(midi)}.`;
   });
+}
+
+// Une gamme sur tout le manche
+function initGammesBasse() {
+  const m = dessinerManche($('th-bg-manche'));
+  remplir($('th-bg-tonique'), NOMS_NOTES.map((n, i) => [i, n]), 9);
+  remplirGammes($('th-bg-type'), 'pentaMin');
+  const lire = () => ({ tonique: Number($('th-bg-tonique').value), cle: $('th-bg-type').value });
+  const montrer = () => {
+    arreterTheorie();
+    const { tonique, cle } = lire();
+    const g = gammeDe(tonique, cle);
+    m.effacer();
+    for (const p of positionsDeGamme(g.pcs, tonique)) m.poser(p.corde, p.frette, p.role === 'tonique' ? 'pos tonique' : 'pos gamme', p.role === 'tonique' ? 10.5 : 7.5);
+    $('th-bg-notes').textContent = g.notes.join(' – ');
+  };
+  $('th-bg-tonique').onchange = montrer;
+  $('th-bg-type').onchange = montrer;
+  $('th-bg-ecouter').onclick = () => {
+    arreterTheorie();
+    const { tonique, cle } = lire();
+    const base = toniqueGrave(tonique);
+    son.jouerNotes([...GAMMES[cle].i.map((x) => base + x), base + 12], { pas: 0.36, duree: 0.7, timbre: 'basse' });
+  };
+  montrer();
+}
+
+// Les mesures d'un enchaînement, dessinées sous forme de petites cases
+function dessinerMesures(conteneur, mesures, ligne) {
+  conteneur.replaceChildren(...mesures.map((m) => {
+    const d = el('div', { class: 'mesure-demo' });
+    d.append(el('strong', {}, `${m.romain} · ${m.nom}`));
+    const texte = ligne(m);
+    if (texte) d.append(el('span', {}, texte));
+    return d;
+  }));
+}
+const surMesure = (conteneur, index) => { [...conteneur.children].forEach((d, i) => d.classList.toggle('allume', i === index)); };
+const progressionPar = (cle, i = 1) => PROGRESSIONS[cle.mode][Math.min(i, PROGRESSIONS[cle.mode].length - 1)];
+
+function initLignesBasse() {
+  remplir($('th-lb-tonalite'), CLES.map((c) => [c.id, c.nom]), '0:majeur');
+  remplir($('th-lb-motif'), MOTIFS_BASSE.map((x) => [x.id, x.nom]), 'quinte');
+  const lire = () => {
+    const cle = cleDepuisId($('th-lb-tonalite').value);
+    const motif = $('th-lb-motif').value;
+    return { cle, motif, mesures: mesuresMorceau(cle, progressionPar(cle).degres, motif) };
+  };
+  const montrer = () => {
+    arreterTheorie();
+    const { cle, motif, mesures } = lire();
+    $('th-lb-sens').textContent = MOTIFS_BASSE.find((x) => x.id === motif).sens + ` Enchaînement : ${progressionPar(cle).nom}.`;
+    dessinerMesures($('th-lb-mesures'), mesures, (m) => m.basse.map((x) => nomDepuisMidi(x)).join(' – '));
+  };
+  $('th-lb-tonalite').onchange = montrer;
+  $('th-lb-motif').onchange = montrer;
+  $('th-lb-jouer').onclick = (e) => basculer(e.currentTarget, (fini) => {
+    const { mesures } = lire();
+    return son.lancerBoucle({
+      duree: 60 / tempo, nbPas: mesures.length * 4, tours: 2, fin: fini,
+      joue: (pas, quand) => son.note(mesures[Math.floor(pas / 4)].basse[pas % 4], quand, 0.6, 0.3, 'basse'),
+      montre: (pas) => surMesure($('th-lb-mesures'), Math.floor(pas / 4)),
+    });
+  });
+  montrer();
 }
 
 /* ---------- Instruments : batterie ---------- */
@@ -456,15 +536,182 @@ function initBatterie() {
   }));
 }
 
+
+/* ---------- Cycle des quintes ---------- */
+function initCycle() {
+  const C = $('th-cy-cercle');
+  const S = svg('svg', { viewBox: '0 0 320 320', class: 'cycle-svg', 'aria-hidden': 'false' });
+  const centre = svg('text', { x: 160, y: 156, 'text-anchor': 'middle', class: 'cycle-centre' }, '');
+  const centre2 = svg('text', { x: 160, y: 176, 'text-anchor': 'middle', class: 'cycle-centre2' }, '');
+  S.append(centre, centre2);
+  const noeuds = CYCLE_QUINTES.map((k, i) => {
+    const angle = (i / 12) * 2 * Math.PI - Math.PI / 2;
+    const place = (rayon, rn, texte, classe, etiquette) => {
+      const g = svg('g', { class: classe, role: 'button', tabindex: 0, 'aria-label': etiquette });
+      g.append(svg('circle', { cx: 160 + rayon * Math.cos(angle), cy: 160 + rayon * Math.sin(angle), r: rn }),
+        svg('text', { x: 160 + rayon * Math.cos(angle), y: 160 + rayon * Math.sin(angle) + 5, 'text-anchor': 'middle' }, texte));
+      g.addEventListener('click', () => choisir(i));
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(i); } });
+      S.append(g);
+      return g;
+    };
+    return [place(132, 22, k.majeur, 'nd majeur', `${k.majeur} majeur`), place(88, 18, k.mineur + 'm', 'nd mineur', `${k.mineur}m (${k.mineur} mineur)`)];
+  });
+  C.replaceChildren(S);
+  remplir($('th-cy-choix'), CYCLE_QUINTES.map((k, i) => [i, `${k.majeur} majeur (relatif : ${k.mineur} mineur)`]), 0);
+  const choisir = (i) => {
+    arreterTheorie();
+    $('th-cy-choix').value = i;
+    const k = CYCLE_QUINTES[i];
+    const a = armure(cleDepuisId(`${k.pc}:majeur`));
+    noeuds.forEach(([x, y], j) => { x.classList.toggle('actif', j === i); y.classList.toggle('actif', j === i); });
+    centre.textContent = a.n === 0 ? '0' : `${a.n} ${a.type === 'dièses' ? '♯' : '♭'}`;
+    centre2.textContent = a.n === 0 ? 'aucune' : a.n === 1 ? a.type.slice(0, -1) : a.type;
+    $('th-cy-info').textContent = a.n === 0
+      ? `${k.majeur} majeur (relatif : ${k.mineur} mineur) : aucun dièse ni bémol.`
+      : `${k.majeur} majeur (relatif : ${k.mineur} mineur) : ${a.n} ${a.n === 1 ? a.type.slice(0, -1) : a.type}.`;
+    $('th-cy-notes').textContent = `${a.n ? 'Notes altérées : ' + a.alterations.join(', ') + '. ' : ''}Gamme : ${gammeDe(k.pc, 'majeur').notes.join(' – ')}.`;
+  };
+  $('th-cy-choix').onchange = () => choisir(Number($('th-cy-choix').value));
+  $('th-cy-ecouter').onclick = () => {
+    arreterTheorie();
+    const k = CYCLE_QUINTES[Number($('th-cy-choix').value)];
+    const base = 60 + k.pc;
+    son.jouerNotes([...GAMMES.majeur.i.map((x) => base + x), base + 12], { pas: 0.34, duree: 0.6 });
+  };
+  choisir(0);
+}
+
+/* ---------- Renversements ---------- */
+function initRenversements() {
+  const TYPES_REV = ['maj', 'min', 'dim', 'aug', '7', 'maj7', 'm7'];
+  const k = creerClavier($('th-re-clavier'), { debut: 48, fin: 83, etiquettes: 'do', description: 'Clavier : l\'accord et son renversement' });
+  remplir($('th-re-tonique'), NOMS_NOTES.map((n, i) => [i, n]), 0);
+  remplir($('th-re-type'), TYPES_REV.map((id) => [id, TYPES.find((t) => t.id === id).libelle]), 'maj');
+  let choix = 0;
+  const lire = () => renversements(Number($('th-re-tonique').value), TYPES.find((t) => t.id === $('th-re-type').value), 48);
+  const montrer = (jouer) => {
+    arreterTheorie();
+    const liste = lire();
+    const r = liste[Math.min(choix, liste.length - 1)];
+    k.allumer((m) => (m === r.midis[0] ? 'tonique' : r.midis.includes(m) ? 'accord' : null));
+    $('th-re-info').textContent = `${r.nom} : ${r.notes.join(' – ')}, avec ${r.basse} en bas.`;
+    [...$('th-re-liste').children].forEach((b, i) => b.setAttribute('aria-pressed', i === choix));
+    if (jouer) son.jouerNotes(r.midis, { ensemble: true });
+  };
+  const boutons = () => {
+    $('th-re-liste').replaceChildren(...lire().map((r, i) => {
+      const b = el('button', { type: 'button', 'aria-pressed': 'false', 'aria-label': `${r.nom} : ${r.ecriture}` }, r.ecriture);
+      b.onclick = () => { choix = i; montrer(true); };
+      return b;
+    }));
+    montrer(false);
+  };
+  $('th-re-tonique').onchange = boutons;
+  $('th-re-type').onchange = () => { choix = 0; boutons(); };
+  boutons();
+}
+
+/* ---------- Batterie : roulements et fills ---------- */
+function initRoulements() {
+  let r = RUDIMENTS[0];
+  const bout = RUDIMENTS.map((x) => {
+    const b = el('button', { type: 'button', 'aria-pressed': x === r }, x.nom.replace('Roulement ', ''));
+    b.setAttribute('aria-label', x.nom);
+    b.onclick = () => { r = x; arreterTheorie(); maj(); };
+    return b;
+  });
+  $('th-ru-choix').replaceChildren(...bout);
+  const maj = () => {
+    bout.forEach((b, i) => b.setAttribute('aria-pressed', RUDIMENTS[i] === r));
+    $('th-ru-grille').replaceChildren(...[...r.coups].map((c, p) => el('span', { class: `main ${c === 'D' ? 'd' : 'g'}`, 'data-pas': p }, c)));
+    $('th-ru-sens').textContent = r.sens;
+  };
+  $('th-ru-jouer').onclick = (e) => basculer(e.currentTarget, (fini) => son.lancerBoucle({
+    duree: 60 / tempo / 4, nbPas: 8, tours: 4, fin: fini,
+    joue: (pas, quand) => son.frapper('caisse', quand),
+    montre: (pas) => { for (const c of $('th-ru-grille').children) c.classList.toggle('joue', Number(c.dataset.pas) === pas); },
+  }));
+  maj();
+}
+function initFills() {
+  let f = FILLS[0];
+  const bout = FILLS.map((x) => {
+    const b = el('button', { type: 'button', 'aria-pressed': x === f }, x.nom);
+    b.onclick = () => { f = x; arreterTheorie(); maj(); };
+    return b;
+  });
+  $('th-fi-choix').replaceChildren(...bout);
+  const maj = () => {
+    bout.forEach((b, i) => b.setAttribute('aria-pressed', FILLS[i] === f));
+    const grille = $('th-fi-grille');
+    grille.style.setProperty('--pas', 8);
+    const lignes = BATTERIE.filter((b) => f.coups.some(([, id]) => id === b.id));
+    grille.replaceChildren(...lignes.flatMap((b) => [
+      el('span', { class: 'piste-nom' }, b.nom),
+      ...Array.from({ length: 8 }, (_, p) => el('span', { class: `case${f.coups.some(([q, id]) => q === p && id === b.id) ? ' coup' : ''}`, 'data-pas': p })),
+    ]));
+    $('th-fi-sens').textContent = f.sens;
+  };
+  $('th-fi-jouer').onclick = (e) => basculer(e.currentTarget, (fini) => son.lancerBoucle({
+    duree: 60 / tempo / 2, nbPas: 8, tours: 3, fin: fini,
+    joue: (pas, quand) => { for (const [q, id] of f.coups) if (q === pas) son.frapper(id, quand); },
+    montre: (pas) => { for (const c of $('th-fi-grille').querySelectorAll('.case')) c.classList.toggle('joue', Number(c.dataset.pas) === pas); },
+  }));
+  maj();
+}
+
+/* ---------- Mini-morceau : piano + basse + batterie ---------- */
+function initMorceau() {
+  remplir($('th-mo-tonalite'), CLES.map((c) => [c.id, c.nom]), '0:majeur');
+  remplir($('th-mo-motif'), MOTIFS_BASSE.map((x) => [x.id, x.nom]), 'quinte');
+  const ROCK = RYTHMES_BATTERIE[0];
+  const remplirProg = () => {
+    const cle = cleDepuisId($('th-mo-tonalite').value);
+    const avant = Number($('th-mo-prog').value || 1);
+    remplir($('th-mo-prog'), PROGRESSIONS[cle.mode].map((p, i) => [i, p.nom]), Math.min(avant, PROGRESSIONS[cle.mode].length - 1));
+  };
+  const lire = () => {
+    const cle = cleDepuisId($('th-mo-tonalite').value);
+    return { cle, mesures: mesuresMorceau(cle, progressionPar(cle, Number($('th-mo-prog').value)).degres, $('th-mo-motif').value) };
+  };
+  const montrer = () => { arreterTheorie(); dessinerMesures($('th-mo-mesures'), lire().mesures, () => ''); };
+  $('th-mo-tonalite').onchange = () => { remplirProg(); montrer(); };
+  $('th-mo-prog').onchange = montrer;
+  $('th-mo-motif').onchange = montrer;
+  $('th-mo-jouer').onclick = (e) => basculer(e.currentTarget, (fini) => {
+    const { mesures } = lire();
+    const croche = 60 / tempo / 2;
+    return son.lancerBoucle({
+      duree: croche, nbPas: mesures.length * 8, tours: 2, fin: fini,
+      joue: (pas, quand) => {
+        const m = mesures[Math.floor(pas / 8)];
+        const p = pas % 8;
+        if (p === 0 && $('th-mo-piano').checked) for (const x of m.piano) son.note(x, quand, croche * 7, 0.09);
+        if (p % 2 === 0 && $('th-mo-basse').checked) son.note(m.basse[p / 2], quand, croche * 1.8, 0.3, 'basse');
+        if ($('th-mo-batterie').checked) for (const id of ['charleston', 'caisse', 'grosse']) if (ROCK.pistes[id].includes(p)) son.frapper(id, quand);
+      },
+      montre: (pas) => surMesure($('th-mo-mesures'), Math.floor(pas / 8)),
+    });
+  });
+  remplirProg();
+  $('th-mo-prog').value = 1;
+  montrer();
+}
+
 /* ---------- Boutons « Ouvrir l'accordeur / les percussions » ---------- */
 function initLiens() {
   for (const b of document.querySelectorAll('#vue-theorie [data-aller]')) b.onclick = () => $('onglet-' + b.dataset.aller).click();
+  // « Voir les fiches Théorie » dans les autres onglets : ouvre le bon thème
+  for (const b of document.querySelectorAll('[data-theorie]')) {
+    b.onclick = () => { $('onglet-theorie').click(); $('th-onglet-' + b.dataset.theorie).click(); window.scrollTo(0, 0); };
+  }
 }
 
 export function initTheorie() {
-  initNotes(); initIntervalles(); initGammes();
-  initConstruire(); initTonalite(); initTransposition();
+  initNotes(); initIntervalles(); initGammes(); initCycle();
+  initConstruire(); initRenversements(); initTonalite(); initTransposition();
   initRythme();
-  initPiano(); initBasse(); initBatterie();
+  initPiano(); initBasse(); initGammesBasse(); initLignesBasse(); initBatterie(); initRoulements(); initFills(); initMorceau();
   initLiens();
 }

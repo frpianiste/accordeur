@@ -288,6 +288,37 @@ noscript p { text-align: center; font-weight: 700; }
 .kit-liste button { min-height: 2.75rem; border-radius: 0.9rem; border: 2px solid var(--encre); background: transparent; font-weight: 700; font-size: 0.9rem; }
 .kit-liste button[aria-pressed='true'] { background: var(--encre); color: var(--blanc); }
 
+
+/* Théorie : suite */
+.badge { display: inline-block; vertical-align: middle; margin-left: 0.3rem; padding: 0.15rem 0.55rem; border-radius: var(--rond); background: var(--scene); color: var(--encre); font-family: var(--corps, inherit); font-size: 0.68rem; font-weight: 800; letter-spacing: 0; }
+.plus { margin: 0.4rem 0 1rem; }
+.lexique { display: grid; gap: 0.15rem; margin: 0; }
+.lexique dt { font-weight: 800; margin-top: 0.5rem; }
+.lexique dd { margin: 0; color: var(--encre-douce); line-height: 1.45; }
+.cycle-svg { display: block; width: 100%; max-width: 22rem; height: auto; margin: 0 auto; }
+.cycle .nd { cursor: pointer; }
+.cycle .nd circle { fill: var(--blanc); stroke: var(--encre); stroke-width: 2.5; }
+.cycle .nd.mineur circle { fill: color-mix(in srgb, var(--scene) 25%, white); stroke-width: 2; }
+.cycle .nd text { font-size: 13px; font-weight: 800; fill: var(--encre); pointer-events: none; }
+.cycle .nd.mineur text { font-size: 11px; }
+.cycle .nd.actif circle { fill: var(--scene); stroke-width: 4; }
+.cycle .nd:focus-visible { outline: none; }
+.cycle .nd:focus-visible circle { stroke-width: 5; stroke-dasharray: 4 3; }
+.cycle-centre { font-family: var(--affichage); font-size: 26px; font-weight: 800; fill: var(--encre); }
+.cycle-centre2 { font-size: 12px; font-weight: 700; fill: var(--encre-douce); }
+.mesures-demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.8rem, 1fr)); gap: 0.4rem; }
+.mesure-demo { display: grid; gap: 0.15rem; align-content: start; padding: 0.55rem 0.6rem; border-radius: 0.9rem; border: 2px solid var(--encre); font-size: 0.85rem; }
+.mesure-demo span { font-weight: 600; color: var(--encre-douce); }
+.mesure-demo.allume { background: var(--scene); }
+.mesure-demo.allume span { color: var(--encre); }
+.grille-mains { display: flex; gap: 0.3rem; }
+.grille-mains .main { flex: 1 1 0; min-width: 0; min-height: 2.8rem; display: grid; place-items: center; font-weight: 800; border-radius: 0.7rem; border: 2px solid var(--encre); }
+.grille-mains .main.d { background: var(--encre); color: var(--blanc); }
+.grille-mains .main.g { background: var(--blanc); color: var(--encre); }
+.grille-mains .main.joue { outline: 3px solid var(--scene); outline-offset: 1px; background: var(--scene); color: var(--encre); }
+.manche .pos.gamme { fill: color-mix(in srgb, var(--scene) 55%, white); }
+.manche .pos.tonique { fill: var(--encre); stroke: var(--blanc); }
+
 @media (min-width: 60rem) {
   #vue-theorie .volet { grid-template-columns: minmax(0, 44rem); }
   #vue-theorie .segments { max-width: 36rem; }
